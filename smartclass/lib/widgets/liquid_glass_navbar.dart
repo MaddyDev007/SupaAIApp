@@ -6,6 +6,69 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_shaders/flutter_shaders.dart';
 
+/// A reusable iOS-inspired liquid glass surface.
+///
+/// Use this for controls that should visually match [LiquidGlassNavBar], such
+/// as floating action buttons and floating action bars.
+class LiquidGlassSurface extends StatelessWidget {
+  final Widget child;
+  final BorderRadiusGeometry borderRadius;
+  final EdgeInsetsGeometry padding;
+  final double blur;
+
+  const LiquidGlassSurface({
+    super.key,
+    required this.child,
+    this.borderRadius = const BorderRadius.all(Radius.circular(28)),
+    this.padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+    this.blur = 10,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final radius = borderRadius.resolve(Directionality.of(context));
+    final base = dark ? const Color(0xFF1C1C1E) : Colors.white;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(
+          color: dark ? const Color(0x33FFFFFF) : const Color(0x1F000000),
+          width: 0.8,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.compose(
+            outer: const ColorFilter.matrix(_saturate),
+            inner: ImageFilter.blur(
+              sigmaX: blur,
+              sigmaY: blur,
+              tileMode: TileMode.mirror,
+            ),
+          ),
+          child: CustomPaint(
+            foregroundPainter: _RimPainter(dark ? 0.45 : 1),
+            child: ColoredBox(
+              color: base.withValues(alpha: dark ? 0.50 : 0.45),
+              child: Padding(padding: padding, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class LiquidGlassNavItem {
   final IconData icon;
   final String label;

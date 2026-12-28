@@ -9,6 +9,7 @@ import 'package:smartclass/screens/student_screen/sem_result.dart';
 import 'package:smartclass/screens/student_screen/student_dashboard.dart';
 import 'package:smartclass/screens/teacher_screen/teacher_dashboard.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:smartclass/widgets/liquid_glass_navbar.dart';
 
 class CommonDashboard extends StatefulWidget {
   const CommonDashboard({super.key});
@@ -579,19 +580,50 @@ class _CommonDashboardState extends State<CommonDashboard>
 
       floatingActionButton: _tabController.index == 2
           ? null
-          : FloatingActionButton(
-              splashColor: Theme.of(context).primaryColor.withAlpha(100),
-              backgroundColor: Theme.of(context).primaryColor,
-
-              foregroundColor: Colors.white,
-              onPressed: () {
-                if (_tabController.index == 0) {
-                  joinClass();
-                } else {
-                  createClass();
-                }
-              },
-              child: const Icon(Icons.add),
+          : Semantics(
+              button: true,
+              label: _tabController.index == 0 ? 'Join class' : 'Create class',
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(30),
+                  onTap: () {
+                    if (_tabController.index == 0) {
+                      joinClass();
+                    } else {
+                      createClass();
+                    }
+                  },
+                  child: LiquidGlassSurface(
+                    borderRadius: BorderRadius.circular(30),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 15,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _tabController.index == 0
+                              ? Icons.group_add_rounded
+                              : Icons.add_circle_outline_rounded,
+                          color: Theme.of(context).primaryColor,
+                        ),
+                        const SizedBox(width: 9),
+                        Text(
+                          _tabController.index == 0
+                              ? 'Join class'
+                              : 'Create class',
+                          style: TextStyle(
+                            color: Theme.of(context).primaryColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
     );
   }
