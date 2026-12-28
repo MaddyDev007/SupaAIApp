@@ -362,12 +362,11 @@ class _SemResultPageState extends State<SemResultPage> {
         title:Text(
           "Semester Results",
           style: TextStyle(color: Theme.of(context).textTheme.titleLarge?.color),
+          ),
+          iconTheme: const IconThemeData(color: Colors.white),
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          centerTitle: true,
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-
-        centerTitle: true,
-      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(

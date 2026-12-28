@@ -370,7 +370,7 @@ class _CommonDashboardState extends State<CommonDashboard>
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          SizedBox(height: 160),
+          const SizedBox(height: 160),
           Center(
             child: CircularProgressIndicator(
               color: Theme.of(context).primaryColor,
@@ -385,7 +385,7 @@ class _CommonDashboardState extends State<CommonDashboard>
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          // const SizedBox(height: 80),
+          const SizedBox(height: 96),
           SmartClassErrorPage(
             standalone: false,
             type: SmartClassErrorPage.mapToType(_errorObj),
@@ -402,7 +402,7 @@ class _CommonDashboardState extends State<CommonDashboard>
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          // SizedBox(height: 120),
+          const SizedBox(height: 96),
           // Use your SmartClass not-found preset
           SmartClassErrorPage(
             standalone: false,
@@ -419,7 +419,7 @@ class _CommonDashboardState extends State<CommonDashboard>
     // Data list
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 96, 16, 16),
       itemCount: list.length,
       itemBuilder: (ctx, i) {
         return _buildMaterialCard(list, i);
@@ -550,10 +550,33 @@ class _CommonDashboardState extends State<CommonDashboard>
           ),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
+          TabBarView(
+            controller: _tabController,
+            children: [
+              RefreshIndicator(
+                onRefresh: fetchClasses,
+                color: Theme.of(context).primaryColor,
+                child: buildClassList(joinedClasses),
+              ),
+              RefreshIndicator(
+                onRefresh: fetchClasses,
+                color: Theme.of(context).primaryColor,
+                child: buildClassList(createdClasses),
+              ),
+              // Keep the nested semester page header below the floating
+              // navigator so its title is never covered by the glass bar.
+              const Padding(
+                padding: EdgeInsets.only(top: 88),
+                child: SemResultPage(),
+              ),
+            ],
+          ),
+          Positioned(
+            top: 12,
+            left: 0,
+            right: 0,
             child: LiquidGlassNavBar(
               useSafeArea: false,
               currentIndex: _tabController.index,
@@ -571,24 +594,6 @@ class _CommonDashboardState extends State<CommonDashboard>
                   icon: Icons.school_outlined,
                   label: 'Semester',
                 ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                RefreshIndicator(
-                  onRefresh: fetchClasses,
-                  color: Theme.of(context).primaryColor,
-                  child: buildClassList(joinedClasses),
-                ),
-                RefreshIndicator(
-                  onRefresh: fetchClasses,
-                  color: Theme.of(context).primaryColor,
-                  child: buildClassList(createdClasses),
-                ),
-                SemResultPage(),
               ],
             ),
           ),
