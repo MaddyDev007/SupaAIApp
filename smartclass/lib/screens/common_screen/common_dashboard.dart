@@ -524,20 +524,9 @@ class _CommonDashboardState extends State<CommonDashboard>
     }
 
     return Scaffold(
+      extendBody: true,
       appBar: AppBar(
         title: const Text('Classes'),
-        bottom: TabBar(
-          unselectedLabelColor: Colors.white60,
-          labelColor: Colors.white,
-          indicatorColor: Colors.white,
-          physics: const BouncingScrollPhysics(),
-          controller: _tabController,
-          tabs: const [
-            Tab(text: 'Joined'),
-            Tab(text: 'Created'),
-            Tab(text: 'semester'),
-          ],
-        ),
         actions: [
           IconButton(
             icon: CircleAvatar(
@@ -561,20 +550,48 @@ class _CommonDashboardState extends State<CommonDashboard>
           ),
         ],
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          RefreshIndicator(
-            onRefresh: fetchClasses,
-            color: Theme.of(context).primaryColor,
-            child: buildClassList(joinedClasses),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: LiquidGlassNavBar(
+              useSafeArea: false,
+              currentIndex: _tabController.index,
+              onTap: (index) => _tabController.animateTo(index),
+              items: const [
+                LiquidGlassNavItem(
+                  icon: Icons.group_outlined,
+                  label: 'Joined',
+                ),
+                LiquidGlassNavItem(
+                  icon: Icons.add_business_outlined,
+                  label: 'Created',
+                ),
+                LiquidGlassNavItem(
+                  icon: Icons.school_outlined,
+                  label: 'Semester',
+                ),
+              ],
+            ),
           ),
-          RefreshIndicator(
-            onRefresh: fetchClasses,
-            color: Theme.of(context).primaryColor,
-            child: buildClassList(createdClasses),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                RefreshIndicator(
+                  onRefresh: fetchClasses,
+                  color: Theme.of(context).primaryColor,
+                  child: buildClassList(joinedClasses),
+                ),
+                RefreshIndicator(
+                  onRefresh: fetchClasses,
+                  color: Theme.of(context).primaryColor,
+                  child: buildClassList(createdClasses),
+                ),
+                SemResultPage(),
+              ],
+            ),
           ),
-          SemResultPage(),
         ],
       ),
 

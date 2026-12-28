@@ -80,12 +80,14 @@ class LiquidGlassNavBar extends StatefulWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
   final List<LiquidGlassNavItem> items;
+  final bool useSafeArea;
 
   const LiquidGlassNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
     required this.items,
+    this.useSafeArea = true,
   });
 
   @override
@@ -289,8 +291,7 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
     final base = dark ? const Color(0xFF1C1C1E) : Colors.white;
     const radius = BorderRadius.all(Radius.circular(_height / 2));
 
-    return SafeArea(
-      child: Padding(
+    final navBar = Padding(
         padding: const EdgeInsets.fromLTRB(21, 0, 21, 12),
         child: Align(
           heightFactor: 1,
@@ -489,8 +490,9 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
             ),
           ),
         ),
-      ),
-    );
+      );
+
+    return widget.useSafeArea ? SafeArea(child: navBar) : navBar;
   }
 }
 
