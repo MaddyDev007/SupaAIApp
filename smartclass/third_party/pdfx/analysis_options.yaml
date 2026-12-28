@@ -6,3 +6,8 @@ analyzer:
     - '**/*.g.dart'
     - '**/generated_plugin_registrant.dart'
     - '**/pigeon.dart'
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**

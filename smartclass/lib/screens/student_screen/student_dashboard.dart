@@ -8,6 +8,7 @@ import 'view_materials_page.dart';
 import 'viewqnpdf.dart';
 import 'notes_page.dart';
 import 'analytics_dashboard.dart';
+import 'package:smartclass/widgets/liquid_glass_navbar.dart';
 
 class StudentDashboard extends StatefulWidget {
   final Map<String, dynamic> cls; // ✅ selected class
@@ -25,13 +26,9 @@ class _StudentDashboardState extends State<StudentDashboard> {
   LoginModel? loginUser;
 
   // opacity helpers (unchanged)
-  int a85 = (0.85 * 255).round();
   int a25 = (0.25 * 255).round();
   int a20 = (0.20 * 255).round();
   int a15 = (0.15 * 255).round();
-  int a05 = (0.05 * 255).round();
-  int a70 = (0.70 * 255).round();
-  int a60 = (0.60 * 255).round();
 
   @override
   void initState() {
@@ -208,6 +205,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
     final name = loginUser?.name ?? 'Student';
 
     return Scaffold(
+      extendBody: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
@@ -289,80 +287,18 @@ class _StudentDashboardState extends State<StudentDashboard> {
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor.withAlpha(a85),
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(25),
-            topRight: Radius.circular(25),
+      bottomNavigationBar: LiquidGlassNavBar(
+        currentIndex: _selectedIndex,
+        onTap: _onNavTapped,
+        items: const [
+          LiquidGlassNavItem(icon: Icons.home_rounded, label: 'Home'),
+          LiquidGlassNavItem(
+            icon: Icons.picture_as_pdf_rounded,
+            label: 'Materials',
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Theme.of(context).shadowColor.withAlpha(a05),
-              blurRadius: 10,
-              offset: const Offset(0, -3),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(25),
-            topRight: Radius.circular(25),
-          ),
-          child: NavigationBar(
-            height: 70,
-            backgroundColor: Theme.of(context).cardColor.withAlpha(a70),
-            indicatorColor: Theme.of(context).primaryColor.withAlpha(a25),
-            selectedIndex: _selectedIndex,
-            onDestinationSelected: _onNavTapped,
-            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-            labelTextStyle: WidgetStateProperty.all(
-              TextStyle(color: Theme.of(context).primaryColor),
-            ),
-            destinations: [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                label: "Home",
-                selectedIcon: Icon(
-                  Icons.home,
-                  color: Theme.of(context).primaryColor,
-                ),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.picture_as_pdf_outlined),
-                label: "Materials",
-                selectedIcon: Icon(
-                  Icons.picture_as_pdf,
-                  color: Theme.of(context).primaryColor,
-                ),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.quiz_outlined),
-                label: "Quiz",
-                selectedIcon: Icon(
-                  Icons.quiz,
-                  color: Theme.of(context).primaryColor,
-                ),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.chat_outlined),
-                label: "Chat",
-                selectedIcon: Icon(
-                  Icons.chat,
-                  color: Theme.of(context).primaryColor,
-                ),
-              ),
-              /* NavigationDestination(
-                icon: Icon(Icons.web_outlined),
-                label: "Sem Result",
-                selectedIcon: Icon(
-                  Icons.web_asset,
-                  color: Theme.of(context).primaryColor,
-                ),
-              ), */
-            ],
-          ),
-        ),
+          LiquidGlassNavItem(icon: Icons.quiz_rounded, label: 'Quiz'),
+          LiquidGlassNavItem(icon: Icons.chat_rounded, label: 'Chat'),
+        ],
       ),
     );
   }

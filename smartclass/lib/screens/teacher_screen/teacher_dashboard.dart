@@ -9,6 +9,7 @@ import 'view_material_teacher.dart';
 import 'view_qnbank_teacher.dart';
 import 'package:hive/hive.dart';
 import 'package:smartclass/models/login_model.dart';
+import 'package:smartclass/widgets/liquid_glass_navbar.dart';
 
 class TeacherDashboard extends StatefulWidget {
   final Map<String, dynamic> cls; // ✅ selected class
@@ -211,6 +212,7 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
     final visibleCards = _getVisibleCards(allCards);
 
     return Scaffold(
+      extendBody: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
@@ -300,88 +302,19 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(
-            context,
-          ).scaffoldBackgroundColor.withAlpha((0.8 * 255).round()),
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(25),
-            topRight: Radius.circular(25),
+      bottomNavigationBar: LiquidGlassNavBar(
+        currentIndex: _selectedIndex,
+        onTap: _onNavTapped,
+        items: const [
+          LiquidGlassNavItem(icon: Icons.home_rounded, label: 'Home'),
+          LiquidGlassNavItem(
+            icon: Icons.picture_as_pdf_rounded,
+            label: 'Materials',
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Theme.of(
-                context,
-              ).shadowColor.withAlpha((0.05 * 255).round()),
-              blurRadius: 10,
-              offset: const Offset(0, -3),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(25),
-            topRight: Radius.circular(25),
-          ),
-          child: NavigationBar(
-            height: 70,
-            backgroundColor: Theme.of(
-              context,
-            ).cardColor.withAlpha((0.7 * 255).round()),
-            indicatorColor: Theme.of(
-              context,
-            ).primaryColor.withAlpha((0.6 * 255).round()),
-            selectedIndex: _selectedIndex,
-            onDestinationSelected: _onNavTapped,
-            labelTextStyle: WidgetStateProperty.all(
-              TextStyle(color: Theme.of(context).primaryColor),
-            ),
-            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-            destinations: [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                label: "Home",
-                selectedIcon: Icon(
-                  Icons.home,
-                  color: Theme.of(context).primaryColor,
-                ),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.picture_as_pdf_outlined),
-                label: "Materials",
-                selectedIcon: Icon(
-                  Icons.picture_as_pdf,
-                  color: Theme.of(context).primaryColor,
-                ),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.quiz_outlined),
-                label: "Quiz",
-                selectedIcon: Icon(
-                  Icons.quiz,
-                  color: Theme.of(context).primaryColor,
-                ),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.chat_outlined),
-                label: "Chat",
-                selectedIcon: Icon(
-                  Icons.chat,
-                  color: Theme.of(context).primaryColor,
-                ),
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.people),
-                label: "People",
-                selectedIcon: Icon(
-                  Icons.people,
-                  color: Theme.of(context).primaryColor,
-                ),
-              ),
-            ],
-          ),
-        ),
+          LiquidGlassNavItem(icon: Icons.quiz_rounded, label: 'Quiz'),
+          LiquidGlassNavItem(icon: Icons.chat_rounded, label: 'Chat'),
+          LiquidGlassNavItem(icon: Icons.people_rounded, label: 'People'),
+        ],
       ),
     );
   }
