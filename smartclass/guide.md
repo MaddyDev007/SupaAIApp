@@ -63,8 +63,15 @@ The `CommonDashboard` is the central class selection screen.
 - This opens the main profile page (`ProfilePageNew`).
 - From there the user can:
   - View name and email
-  - Change theme mode: `System default`, `Light mode`, `Dark mode`
+  - Change interface style: `Default` or `Liquid Glass`
+  - Change color theme: `System default`, `Light mode`, `Dark mode`
   - Logout
+
+### Interface style preference
+- `Default` uses the original Material-style SmartClass interface.
+- `Liquid Glass` enables the glass cards, dropdowns, navigation bars, and actions.
+- The selected interface style is saved in Hive and restored at startup.
+- Interface style is independent of the color theme, so either style works with system, light, or dark mode.
 
 ## 3. Semester Result Flow
 
