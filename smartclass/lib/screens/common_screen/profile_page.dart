@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:smartclass/models/login_model.dart';
 import 'package:smartclass/screens/continueWithGoogle.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
+import 'package:smartclass/widgets/liquid_dropdown.dart';
 import 'package:smartclass/secrets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:http/http.dart' as http;
@@ -10,6 +12,22 @@ class ProfilePage extends StatelessWidget {
   final Map<String, dynamic> cls;
 
   const ProfilePage({super.key, required this.cls});
+
+  Future<void> _saveAppStyle(BuildContext context, AppStyle style) async {
+    try {
+      await ThemeService.saveAppStyle(style);
+      ThemeService.appStyleNotifier.value = style;
+    } catch (error, stackTrace) {
+      debugPrint('Failed to save app style: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to save the interface style.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +58,70 @@ class ProfilePage extends StatelessWidget {
                 color: Colors.white,
               ),
             ),
+            actions: [
+              ValueListenableBuilder<AppStyle>(
+                valueListenable: ThemeService.appStyleNotifier,
+                builder: (context, style, _) {
+                  if (style == AppStyle.liquidGlass) {
+                    return LiquidDropdown<AppStyle>(
+                      width: 56,
+                      menuWidth: 190,
+                      value: style,
+                      hint: 'UI style',
+                      triggerColor: Colors.white,
+                      triggerIcon: Icons.auto_awesome,
+                      items: const [
+                        LiquidDropdownItem(
+                          value: AppStyle.defaultStyle,
+                          label: 'Default',
+                          icon: Icons.tune_rounded,
+                        ),
+                        LiquidDropdownItem(
+                          value: AppStyle.liquidGlass,
+                          label: 'Liquid Glass',
+                          icon: Icons.water_drop_rounded,
+                        ),
+                      ],
+                      onChanged: (selected) =>
+                          _saveAppStyle(context, selected),
+                    );
+                  }
+
+                  return PopupMenuButton<AppStyle>(
+                    tooltip: 'Interface style',
+                    icon: const Icon(
+                      Icons.auto_awesome,
+                      color: Colors.white,
+                    ),
+                    color: Theme.of(context).cardColor,
+                    onSelected: (selected) =>
+                        _saveAppStyle(context, selected),
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: AppStyle.defaultStyle,
+                        child: Row(
+                          children: [
+                            Icon(Icons.tune_rounded),
+                            SizedBox(width: 10),
+                            Text('Default'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: AppStyle.liquidGlass,
+                        child: Row(
+                          children: [
+                            Icon(Icons.water_drop_rounded),
+                            SizedBox(width: 10),
+                            Text('Liquid Glass'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
           body: _buildProfile(context, profile, isOwner),
         );
