@@ -286,12 +286,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
                         vertical: 10,
                       ),
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 1,
+                          SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: crossAxisCount,
                         mainAxisSpacing: 20,
                         crossAxisSpacing: 20,
                         mainAxisExtent: cardHeight,
-                      ).copyWith(crossAxisCount: crossAxisCount),
+                      ),
                       itemCount: visibleCards.length,
                       itemBuilder: (context, index) {
                         return Center(
