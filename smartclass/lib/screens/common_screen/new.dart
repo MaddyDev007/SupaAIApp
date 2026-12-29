@@ -7,7 +7,6 @@ import 'package:smartclass/screens/common_screen/update.dart';
 import 'package:smartclass/screens/continueWithGoogle.dart';
 import 'package:smartclass/screens/theme/theme_service.dart';
 import 'package:smartclass/widgets/liquid_dropdown.dart';
-import 'package:smartclass/widgets/liquid_glass.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProfilePageNew extends StatelessWidget {
