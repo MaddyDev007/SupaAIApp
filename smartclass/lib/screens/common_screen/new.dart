@@ -202,7 +202,8 @@ class ProfilePageNew extends StatelessWidget {
         },
       ),
     ),
-  ],,
+  ],
+),
 
           body: profile == null
               ? _buildNoProfile(context)
