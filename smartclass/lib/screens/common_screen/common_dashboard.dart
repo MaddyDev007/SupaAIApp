@@ -444,21 +444,17 @@ class _CommonDashboardState extends State<CommonDashboard>
       opacity: _listAnimation,
       child: SlideTransition(
         position: _listAnimation.drive(slideTween),
-        child: Card(
-          color: Theme.of(context).cardColor,
-          elevation: 3,
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          shape: RoundedRectangleBorder(
-            side: BorderSide(color: Theme.of(context).primaryColor, width: 1.5),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          // clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            highlightColor: Colors.transparent,
-            splashFactory: InkRipple.splashFactory,
-
-            splashColor: Theme.of(context).primaryColor.withOpacity(0.1),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: LiquidGlass(
+            radius: 20,
+            padding: EdgeInsets.zero,
+            // List items move with the overscroll transform. Keeping the
+            // liquid gloss/touch effect but disabling per-card backdrop
+            // sampling prevents edge overscroll frames from sampling black
+            // outside the viewport.
+            refract: false,
+            tint: Theme.of(context).cardColor.withValues(alpha: 0.16),
             onTap: () {
               pushWithAnimation(
                 context,
@@ -469,15 +465,10 @@ class _CommonDashboardState extends State<CommonDashboard>
                 if (mounted) fetchClasses();
               });
             },
-
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 20.0,
-                horizontal: 23.0,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 23),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
                 children: [
                   Row(
                     spacing: 20,
@@ -602,8 +593,8 @@ class _CommonDashboardState extends State<CommonDashboard>
       ),
 
       floatingActionButton: _tabController.index == 2
-          ? null
-          : LiquidGlass(
+    ? null
+    : LiquidGlass(
         onTap: _tabController.index == 0 ? joinClass : createClass,
         radius: 30,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),

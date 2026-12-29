@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 import 'package:smartclass/models/login_model.dart';
 import 'package:smartclass/screens/common_screen/profile_page.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
 import 'quiz_list_page.dart';
 import '../common_screen/chatbot_page.dart';
 import 'view_materials_page.dart';
@@ -110,23 +111,14 @@ class _StudentDashboardState extends State<StudentDashboard> {
     required Color color,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return LiquidGlass(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: color.withAlpha(a25),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          border: Border.all(color: color.withAlpha(a20), width: 1.2),
-        ),
-        child: Container(
+      radius: 20,
+      padding: EdgeInsets.zero,
+      // These cards live inside a scrolling grid. Keep the liquid gloss and
+      // touch deformation without sampling outside the viewport on bounce.
+      refract: false,
+      child: Container(
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,7 +147,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
               ),
             ],
           ),
-        ),
       ),
     );
   }

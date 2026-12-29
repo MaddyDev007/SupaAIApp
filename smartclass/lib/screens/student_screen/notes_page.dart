@@ -4,6 +4,7 @@ import 'package:smartclass/screens/common_screen/error_page.dart';
 import 'package:smartclass/screens/student_screen/editnote.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:smartclass/services/private_storage_service.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
 import 'view_note_page.dart';
 // import 'portrait_only.dart';
 
@@ -474,10 +475,24 @@ class _NotesPageState extends State<NotesPage> {
           },
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: Theme.of(context).primaryColor,
-        child: const Icon(Icons.add, color: Colors.white),
-        onPressed: () => _openEditNotePage(),
+      floatingActionButton: LiquidGlass(
+        radius: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        onTap: _openEditNotePage,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.note_add_rounded, color: Theme.of(context).primaryColor),
+            const SizedBox(width: 8),
+            Text(
+              'Create notes',
+              style: TextStyle(
+                color: Theme.of(context).primaryColor,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

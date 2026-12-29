@@ -6,6 +6,8 @@ import 'package:smartclass/models/login_model.dart';
 import 'package:smartclass/screens/common_screen/update.dart';
 import 'package:smartclass/screens/continueWithGoogle.dart';
 import 'package:smartclass/screens/theme/theme_service.dart';
+import 'package:smartclass/widgets/liquid_dropdown.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProfilePageNew extends StatelessWidget {
@@ -35,10 +37,33 @@ class ProfilePageNew extends StatelessWidget {
     ),
   ),
   actions: [
-    PopupMenuButton<ThemeMode>(
-      color: Theme.of(context).cardColor,
-      icon: const Icon(Icons.brightness_6, color: Colors.white),
-      onSelected: (mode) async {
+    ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeModeNotifier,
+      builder: (context, mode, _) => LiquidDropdown<ThemeMode>(
+      width: 56,
+      menuWidth: 190,
+      value: mode,
+      hint: 'Appearance',
+      triggerColor: Colors.white,
+      triggerIcon: Icons.brightness_6,
+      items: const [
+        LiquidDropdownItem(
+          value: ThemeMode.system,
+          label: 'System default',
+          icon: Icons.computer,
+        ),
+        LiquidDropdownItem(
+          value: ThemeMode.light,
+          label: 'Light mode',
+          icon: Icons.sunny,
+        ),
+        LiquidDropdownItem(
+          value: ThemeMode.dark,
+          label: 'Dark mode',
+          icon: Icons.nights_stay,
+        ),
+      ],
+      onChanged: (mode) async {
         try {
           // Persist the preference first, then publish it to the app.
           // The stable root Navigator key keeps the current page in place.
@@ -55,38 +80,28 @@ class ProfilePageNew extends StatelessWidget {
           );
         }
       },
-      itemBuilder: (_) =>  [
-        PopupMenuItem(
-          value: ThemeMode.system,
-          child: Row(
-            spacing: 10,
-            children: [
-              Icon(Icons.computer,color: Theme.of(context).dividerColor,),
-              Text("System default"),
-            ],
-          ),
+      ),
+    ),
+    LiquidDropdown<String>(
+      width: 56,
+      menuWidth: 190,
+      value: 'Default',
+      hint: 'UI style',
+      triggerColor: Colors.white,
+      triggerIcon: Icons.auto_awesome,
+      items: const [
+        LiquidDropdownItem(
+          value: 'Default',
+          label: 'Default',
+          icon: Icons.tune_rounded,
         ),
-        PopupMenuItem(
-          value: ThemeMode.light,
-          child: Row(
-            spacing: 10,
-            children: [
-              Icon(Icons.sunny,color: Theme.of(context).dividerColor,),
-              Text("Light mode"),
-            ],
-          ),
-        ),
-        PopupMenuItem(
-          value: ThemeMode.dark,
-          child:  Row(
-            spacing: 10,
-            children: [
-              Icon(Icons.nights_stay,color: Theme.of(context).dividerColor,),
-              Text("Dark mode"),
-            ],
-          ),
+        LiquidDropdownItem(
+          value: 'Liquid Glass',
+          label: 'Liquid Glass',
+          icon: Icons.water_drop_rounded,
         ),
       ],
+      onChanged: (_) {},
     ),
   ],
 ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_shaders/flutter_shaders.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
 
 /// A reusable iOS-inspired liquid glass surface.
 ///
@@ -103,7 +104,6 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
   // ---- Play with these ----
   static const _grow = 0.025; // bar growth while touching
   static const _magnetPower = 1.0; // 0 = off, 2 = strong
-  static const _blur = 10.0; // bar blur
 
   late final Ticker _ticker;
   Duration _last = Duration.zero;
@@ -289,8 +289,6 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
     final ink = dark ? Colors.white : const Color(0xFF1C1C1E);
     final accent = dark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF);
     final base = dark ? const Color(0xFF1C1C1E) : Colors.white;
-    const radius = BorderRadius.all(Radius.circular(_height / 2));
-
     final navBar = Padding(
         padding: const EdgeInsets.fromLTRB(21, 0, 21, 12),
         child: Align(
@@ -304,44 +302,11 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
                   clipBehavior: Clip.none,
                   children: [
                     Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: radius,
-                          border: Border.all(
-                            color: dark
-                                ? const Color(0x33FFFFFF)
-                                : const Color(0x1F000000),
-                            width: 0.8,
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x1F000000),
-                              blurRadius: 16,
-                              blurStyle: BlurStyle.outer,
-                            ),
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: radius,
-                          child: BackdropFilter(
-                            filter: ImageFilter.compose(
-                              outer: const ColorFilter.matrix(_saturate),
-                              inner: ImageFilter.blur(
-                                sigmaX: _blur,
-                                sigmaY: _blur,
-                                tileMode: TileMode.mirror,
-                              ),
-                            ),
-                            child: CustomPaint(
-                              foregroundPainter: _RimPainter(dark ? 0.45 : 1),
-                              child: ColoredBox(
-                                color: base.withValues(
-                                  alpha: dark ? 0.50 : 0.45,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                      child: LiquidGlass(
+                        radius: _height / 2,
+                        padding: EdgeInsets.zero,
+                        tint: base.withValues(alpha: dark ? 0.0 : 0.0),
+                        child: const SizedBox.expand(),
                       ),
                     ),
                     Positioned.fill(

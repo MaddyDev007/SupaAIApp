@@ -9,6 +9,7 @@ import 'view_material_teacher.dart';
 import 'view_qnbank_teacher.dart';
 import 'package:hive/hive.dart';
 import 'package:smartclass/models/login_model.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
 import 'package:smartclass/widgets/liquid_glass_navbar.dart';
 
 class TeacherDashboard extends StatefulWidget {
@@ -149,54 +150,41 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
     required VoidCallback onTap,
     required String subtitle,
   }) {
-    return GestureDetector(
+    return LiquidGlass(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: color.withAlpha((0.25 * 255).round()),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+      radius: 20,
+      padding: EdgeInsets.zero,
+      // Keep the liquid gloss and press deformation without backdrop
+      // sampling during the dashboard's scroll bounce.
+      refract: false,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              backgroundColor: color.withAlpha((0.15 * 255).round()),
+              child: Icon(icon, color: color, size: 30),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).textTheme.bodyMedium?.color,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 14,
+                color: Theme.of(context).textTheme.bodySmall?.color,
+              ),
             ),
           ],
-          border: Border.all(
-            color: color.withAlpha((0.2 * 255).round()),
-            width: 1.2,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                backgroundColor: color.withAlpha((0.15 * 255).round()),
-                child: Icon(icon, color: color, size: 30),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).textTheme.bodyMedium?.color,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Theme.of(context).textTheme.bodySmall?.color,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
