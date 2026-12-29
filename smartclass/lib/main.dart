@@ -39,8 +39,9 @@ Future<void> main() async {
   await Hive.openBox<LoginModel>('loginBox');
   await ThemeService.init();
 
-  // Load the saved theme only after the Hive box is ready.
+  // Load saved appearance preferences only after the Hive box is ready.
   themeModeNotifier.value = ThemeService.loadTheme();
+  ThemeService.appStyleNotifier.value = ThemeService.loadAppStyle();
 
   await Supabase.initialize(
     url: AppSecrets.supabaseUrl,

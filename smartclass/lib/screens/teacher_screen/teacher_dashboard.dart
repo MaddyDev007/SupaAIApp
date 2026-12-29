@@ -11,6 +11,7 @@ import 'package:hive/hive.dart';
 import 'package:smartclass/models/login_model.dart';
 import 'package:smartclass/widgets/liquid_glass.dart';
 import 'package:smartclass/widgets/liquid_glass_navbar.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
 
 class TeacherDashboard extends StatefulWidget {
   final Map<String, dynamic> cls; // ✅ selected class
@@ -150,42 +151,70 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
     required VoidCallback onTap,
     required String subtitle,
   }) {
-    return LiquidGlass(
+    final useLiquidGlass =
+        ThemeService.appStyleNotifier.value == AppStyle.liquidGlass;
+
+    final content = Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            backgroundColor: color.withAlpha((0.15 * 255).round()),
+            child: Icon(icon, color: color, size: 30),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).textTheme.bodyMedium?.color,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).textTheme.bodySmall?.color,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (useLiquidGlass) {
+      return LiquidGlass(
+        onTap: onTap,
+        radius: 20,
+        padding: EdgeInsets.zero,
+        refract: false,
+        child: content,
+      );
+    }
+
+    return GestureDetector(
       onTap: onTap,
-      radius: 20,
-      padding: EdgeInsets.zero,
-      // Keep the liquid gloss and press deformation without backdrop
-      // sampling during the dashboard's scroll bounce.
-      refract: false,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            CircleAvatar(
-              backgroundColor: color.withAlpha((0.15 * 255).round()),
-              child: Icon(icon, color: color, size: 30),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).textTheme.bodyMedium?.color,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 14,
-                color: Theme.of(context).textTheme.bodySmall?.color,
-              ),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: color.withAlpha((0.25 * 255).round()),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
+          border: Border.all(
+            color: color.withAlpha((0.2 * 255).round()),
+            width: 1.2,
+          ),
         ),
+        child: content,
       ),
     );
   }
@@ -196,114 +225,212 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
     final className = widget.cls['name'] ?? 'Class';
     final name = loginUser?.name ?? 'Teacher';
 
-    final allCards = _buildAllCards();
-    final visibleCards = _getVisibleCards(allCards);
+    return ValueListenableBuilder<AppStyle>(
+      valueListenable: ThemeService.appStyleNotifier,
+      builder: (context, style, _) {
+        final useLiquidGlass = style == AppStyle.liquidGlass;
+        final visibleCards = _getVisibleCards(_buildAllCards());
 
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-        
-        title: Text(
-          className, // ✅ class context
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.info_outline_rounded),
-            onPressed: () async {
-              final res = await pushWithAnimation(
-                context,
-                ProfilePage(
-                  
-                  cls: widget.cls,
-                ),
-              );
-              if (res == true) {
-                setState(() {
-                  loginUser = loginBox.get('profile');
-                });
-              }
-            },
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.only(top: 16, left: 16, right: 16, bottom: 0),
-        child: Column(
-          children: [
-            Text(
-              "Welcome $name 👋",
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w500,
-                color: Theme.of(context).textTheme.bodyMedium?.color,
+        return Scaffold(
+          extendBody: useLiquidGlass,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              onPressed: () => Navigator.pop(context),
+            ),
+            title: Text(
+              className,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final double cardWidth = 220;
-                final double cardHeight = 200;
-                final int crossAxisCount = (constraints.maxWidth ~/ 260).clamp(
-                  1,
-                  4,
-                );
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.info_outline_rounded),
+                onPressed: () async {
+                  final res = await pushWithAnimation(
+                    context,
+                    ProfilePage(cls: widget.cls),
+                  );
+                  if (res == true && mounted) {
+                    setState(() {
+                      loginUser = loginBox.get('profile');
+                    });
+                  }
+                },
+              ),
+            ],
+          ),
+          body: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.only(
+              top: 16,
+              left: 16,
+              right: 16,
+              bottom: 0,
+            ),
+            child: Column(
+              children: [
+                Text(
+                  "Welcome $name 👋",
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                    color: Theme.of(context).textTheme.bodyMedium?.color,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    const double cardWidth = 220;
+                    const double cardHeight = 200;
+                    final int crossAxisCount =
+                        (constraints.maxWidth ~/ 260).clamp(1, 4);
 
-                return GridView.builder(
-                  shrinkWrap: true, // ✅ allows it to fit within scroll view
-                  physics:
-                      const NeverScrollableScrollPhysics(), // ✅ disables inner scroll
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount.clamp(1, 4),
-                    mainAxisSpacing: 20,
-                    crossAxisSpacing: 20,
-                    mainAxisExtent: cardHeight,
-                  ),
-                  itemCount: visibleCards.length,
-                  itemBuilder: (context, index) {
-                    return Center(
-                      child: SizedBox(
-                        width: cardWidth,
-                        height: cardHeight,
-                        child: visibleCards[index],
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: crossAxisCount,
+                        mainAxisSpacing: 20,
+                        crossAxisSpacing: 20,
+                        mainAxisExtent: cardHeight,
+                      ),
+                      itemCount: visibleCards.length,
+                      itemBuilder: (context, index) {
+                        return Center(
+                          child: SizedBox(
+                            width: cardWidth,
+                            height: cardHeight,
+                            child: visibleCards[index],
+                          ),
+                        );
+                      },
                     );
                   },
-                );
-              },
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: LiquidGlassNavBar(
-        currentIndex: _selectedIndex,
-        onTap: _onNavTapped,
-        items: const [
-          LiquidGlassNavItem(icon: Icons.home_rounded, label: 'Home'),
-          LiquidGlassNavItem(
-            icon: Icons.picture_as_pdf_rounded,
-            label: 'Materials',
           ),
-          LiquidGlassNavItem(icon: Icons.quiz_rounded, label: 'Quiz'),
-          LiquidGlassNavItem(icon: Icons.chat_rounded, label: 'Chat'),
-          LiquidGlassNavItem(icon: Icons.people_rounded, label: 'People'),
-        ],
-      ),
+          bottomNavigationBar: useLiquidGlass
+              ? LiquidGlassNavBar(
+                  currentIndex: _selectedIndex,
+                  onTap: _onNavTapped,
+                  items: const [
+                    LiquidGlassNavItem(
+                      icon: Icons.home_rounded,
+                      label: 'Home',
+                    ),
+                    LiquidGlassNavItem(
+                      icon: Icons.picture_as_pdf_rounded,
+                      label: 'Materials',
+                    ),
+                    LiquidGlassNavItem(
+                      icon: Icons.quiz_rounded,
+                      label: 'Quiz',
+                    ),
+                    LiquidGlassNavItem(
+                      icon: Icons.chat_rounded,
+                      label: 'Chat',
+                    ),
+                    LiquidGlassNavItem(
+                      icon: Icons.people_rounded,
+                      label: 'People',
+                    ),
+                  ],
+                )
+              : Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .scaffoldBackgroundColor
+                        .withAlpha((0.8 * 255).round()),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(25),
+                      topRight: Radius.circular(25),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Theme.of(context)
+                            .shadowColor
+                            .withAlpha((0.05 * 255).round()),
+                        blurRadius: 10,
+                        offset: const Offset(0, -3),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(25),
+                      topRight: Radius.circular(25),
+                    ),
+                    child: NavigationBar(
+                      height: 70,
+                      backgroundColor: Theme.of(context)
+                          .cardColor
+                          .withAlpha((0.7 * 255).round()),
+                      indicatorColor: Theme.of(context)
+                          .primaryColor
+                          .withAlpha((0.6 * 255).round()),
+                      selectedIndex: _selectedIndex,
+                      onDestinationSelected: _onNavTapped,
+                      labelTextStyle: WidgetStateProperty.all(
+                        TextStyle(color: Theme.of(context).primaryColor),
+                      ),
+                      labelBehavior:
+                          NavigationDestinationLabelBehavior.onlyShowSelected,
+                      destinations: [
+                        NavigationDestination(
+                          icon: const Icon(Icons.home_outlined),
+                          label: "Home",
+                          selectedIcon: Icon(
+                            Icons.home,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(Icons.picture_as_pdf_outlined),
+                          label: "Materials",
+                          selectedIcon: Icon(
+                            Icons.picture_as_pdf,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(Icons.quiz_outlined),
+                          label: "Quiz",
+                          selectedIcon: Icon(
+                            Icons.quiz,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(Icons.chat_outlined),
+                          label: "Chat",
+                          selectedIcon: Icon(
+                            Icons.chat,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(Icons.people),
+                          label: "People",
+                          selectedIcon: Icon(
+                            Icons.people,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+        );
+      },
     );
   }
 }

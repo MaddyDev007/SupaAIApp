@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:smartclass/screens/common_screen/error_page.dart';
 import 'package:smartclass/widgets/liquid_dropdown.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'quiz_page.dart';
 
@@ -253,18 +254,52 @@ class _QuizListPageState extends State<QuizListPage>
                 const Text("Filter: ",
                     style: TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(width: 12),
-                LiquidDropdown<String>(
-                  width: 210,
-                  value: _filterOption,
-                  items: _filterOptions
-                      .map(
-                        (option) => LiquidDropdownItem<String>(
-                          value: option,
-                          label: option,
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) => setState(() => _filterOption = value),
+                ValueListenableBuilder<AppStyle>(
+                  valueListenable: ThemeService.appStyleNotifier,
+                  builder: (context, style, _) {
+                    if (style == AppStyle.liquidGlass) {
+                      return LiquidDropdown<String>(
+                        width: 210,
+                        value: _filterOption,
+                        items: _filterOptions
+                            .map(
+                              (option) => LiquidDropdownItem<String>(
+                                value: option,
+                                label: option,
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) =>
+                            setState(() => _filterOption = value),
+                      );
+                    }
+
+                    return DropdownButton<String>(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      borderRadius: BorderRadius.circular(12),
+                      dropdownColor: Theme.of(context).cardColor,
+                      style: TextStyle(
+                        color: Theme.of(context).textTheme.bodyMedium?.color,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      elevation: 1,
+                      focusColor: Colors.blue.shade50,
+                      value: _filterOption,
+                      items: _filterOptions
+                          .map(
+                            (option) => DropdownMenuItem(
+                              value: option,
+                              child: Text(option),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _filterOption = value);
+                        }
+                      },
+                    );
+                  },
                 ),
               ],
             ),

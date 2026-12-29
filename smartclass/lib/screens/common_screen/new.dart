@@ -7,11 +7,42 @@ import 'package:smartclass/screens/common_screen/update.dart';
 import 'package:smartclass/screens/continueWithGoogle.dart';
 import 'package:smartclass/screens/theme/theme_service.dart';
 import 'package:smartclass/widgets/liquid_dropdown.dart';
-import 'package:smartclass/widgets/liquid_glass.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProfilePageNew extends StatelessWidget {
   const ProfilePageNew({super.key});
+
+  Future<void> _saveThemeMode(BuildContext context, ThemeMode mode) async {
+    try {
+      await ThemeService.saveTheme(mode);
+      themeModeNotifier.value = mode;
+    } catch (error, stackTrace) {
+      debugPrint('Failed to save theme preference: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to save the appearance preference.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _saveAppStyle(BuildContext context, AppStyle style) async {
+    try {
+      await ThemeService.saveAppStyle(style);
+      ThemeService.appStyleNotifier.value = style;
+    } catch (error, stackTrace) {
+      debugPrint('Failed to save app style: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to save the interface style.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,71 +68,138 @@ class ProfilePageNew extends StatelessWidget {
     ),
   ),
   actions: [
-    ValueListenableBuilder<ThemeMode>(
-      valueListenable: themeModeNotifier,
-      builder: (context, mode, _) => LiquidDropdown<ThemeMode>(
-      width: 56,
-      menuWidth: 190,
-      value: mode,
-      hint: 'Appearance',
-      triggerColor: Colors.white,
-      triggerIcon: Icons.brightness_6,
-      items: const [
-        LiquidDropdownItem(
-          value: ThemeMode.system,
-          label: 'System default',
-          icon: Icons.computer,
-        ),
-        LiquidDropdownItem(
-          value: ThemeMode.light,
-          label: 'Light mode',
-          icon: Icons.sunny,
-        ),
-        LiquidDropdownItem(
-          value: ThemeMode.dark,
-          label: 'Dark mode',
-          icon: Icons.nights_stay,
-        ),
-      ],
-      onChanged: (mode) async {
-        try {
-          // Persist the preference first, then publish it to the app.
-          // The stable root Navigator key keeps the current page in place.
-          await ThemeService.saveTheme(mode);
-          themeModeNotifier.value = mode;
-        } catch (error, stackTrace) {
-          debugPrint('Failed to save theme preference: $error');
-          debugPrintStack(stackTrace: stackTrace);
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Unable to save the appearance preference.'),
-            ),
+    ValueListenableBuilder<AppStyle>(
+      valueListenable: ThemeService.appStyleNotifier,
+      builder: (context, style, _) {
+        if (style == AppStyle.liquidGlass) {
+          return LiquidDropdown<AppStyle>(
+            width: 56,
+            menuWidth: 190,
+            value: style,
+            hint: 'UI style',
+            triggerColor: Colors.white,
+            triggerIcon: Icons.auto_awesome,
+            items: const [
+              LiquidDropdownItem(
+                value: AppStyle.defaultStyle,
+                label: 'Default',
+                icon: Icons.tune_rounded,
+              ),
+              LiquidDropdownItem(
+                value: AppStyle.liquidGlass,
+                label: 'Liquid Glass',
+                icon: Icons.water_drop_rounded,
+              ),
+            ],
+            onChanged: (selected) => _saveAppStyle(context, selected),
           );
         }
+
+        return PopupMenuButton<AppStyle>(
+          tooltip: 'Interface style',
+          icon: const Icon(Icons.auto_awesome, color: Colors.white),
+          color: Theme.of(context).cardColor,
+          onSelected: (selected) => _saveAppStyle(context, selected),
+          itemBuilder: (_) => [
+            const PopupMenuItem(
+              value: AppStyle.defaultStyle,
+              child: Row(
+                children: [
+                  Icon(Icons.tune_rounded),
+                  SizedBox(width: 10),
+                  Text('Default'),
+                ],
+              ),
+            ),
+            const PopupMenuItem(
+              value: AppStyle.liquidGlass,
+              child: Row(
+                children: [
+                  Icon(Icons.water_drop_rounded),
+                  SizedBox(width: 10),
+                  Text('Liquid Glass'),
+                ],
+              ),
+            ),
+          ],
+        );
       },
-      ),
     ),
-    LiquidDropdown<String>(
-      width: 56,
-      menuWidth: 190,
-      value: 'Default',
-      hint: 'UI style',
-      triggerColor: Colors.white,
-      triggerIcon: Icons.auto_awesome,
-      items: const [
-        LiquidDropdownItem(
-          value: 'Default',
-          label: 'Default',
-          icon: Icons.tune_rounded,
-        ),
-        LiquidDropdownItem(
-          value: 'Liquid Glass',
-          label: 'Liquid Glass',
-          icon: Icons.water_drop_rounded,
-        ),
-      ],
-      onChanged: (_) {},
+    ValueListenableBuilder<AppStyle>(
+      valueListenable: ThemeService.appStyleNotifier,
+      builder: (context, style, _) =>
+          ValueListenableBuilder<ThemeMode>(
+        valueListenable: themeModeNotifier,
+        builder: (context, mode, _) {
+          if (style == AppStyle.liquidGlass) {
+            return LiquidDropdown<ThemeMode>(
+              width: 56,
+              menuWidth: 190,
+              value: mode,
+              hint: 'Color theme',
+              triggerColor: Colors.white,
+              triggerIcon: Icons.brightness_6,
+              items: const [
+                LiquidDropdownItem(
+                  value: ThemeMode.system,
+                  label: 'System default',
+                  icon: Icons.computer,
+                ),
+                LiquidDropdownItem(
+                  value: ThemeMode.light,
+                  label: 'Light mode',
+                  icon: Icons.sunny,
+                ),
+                LiquidDropdownItem(
+                  value: ThemeMode.dark,
+                  label: 'Dark mode',
+                  icon: Icons.nights_stay,
+                ),
+              ],
+              onChanged: (selected) => _saveThemeMode(context, selected),
+            );
+          }
+
+          return PopupMenuButton<ThemeMode>(
+            tooltip: 'Color theme',
+            color: Theme.of(context).cardColor,
+            icon: const Icon(Icons.brightness_6, color: Colors.white),
+            onSelected: (selected) => _saveThemeMode(context, selected),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: ThemeMode.system,
+                child: Row(
+                  children: [
+                    Icon(Icons.computer, color: Theme.of(context).dividerColor),
+                    const SizedBox(width: 10),
+                    const Text('System default'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: ThemeMode.light,
+                child: Row(
+                  children: [
+                    Icon(Icons.sunny, color: Theme.of(context).dividerColor),
+                    const SizedBox(width: 10),
+                    const Text('Light mode'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: ThemeMode.dark,
+                child: Row(
+                  children: [
+                    Icon(Icons.nights_stay, color: Theme.of(context).dividerColor),
+                    const SizedBox(width: 10),
+                    const Text('Dark mode'),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     ),
   ],
 ),
