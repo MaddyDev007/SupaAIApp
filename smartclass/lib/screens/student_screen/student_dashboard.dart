@@ -10,6 +10,7 @@ import 'viewqnpdf.dart';
 import 'notes_page.dart';
 import 'analytics_dashboard.dart';
 import 'package:smartclass/widgets/liquid_glass_navbar.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
 
 class StudentDashboard extends StatefulWidget {
   final Map<String, dynamic> cls; // ✅ selected class
@@ -111,42 +112,66 @@ class _StudentDashboardState extends State<StudentDashboard> {
     required Color color,
     required VoidCallback onTap,
   }) {
-    return LiquidGlass(
-      onTap: onTap,
-      radius: 20,
-      padding: EdgeInsets.zero,
-      // These cards live inside a scrolling grid. Keep the liquid gloss and
-      // touch deformation without sampling outside the viewport on bounce.
-      refract: false,
-      child: Container(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                backgroundColor: color.withAlpha(a15),
-                child: Icon(icon, color: color, size: 30),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).textTheme.bodyMedium?.color,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Theme.of(context).textTheme.bodySmall?.color,
-                ),
-              ),
-            ],
+    final useLiquidGlass =
+        ThemeService.appStyleNotifier.value == AppStyle.liquidGlass;
+    final cardContent = Container(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            backgroundColor: color.withAlpha(a15),
+            child: Icon(icon, color: color, size: 30),
           ),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).textTheme.bodyMedium?.color,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).textTheme.bodySmall?.color,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (useLiquidGlass) {
+      return LiquidGlass(
+        onTap: onTap,
+        radius: 20,
+        padding: EdgeInsets.zero,
+        refract: false,
+        child: cardContent,
+      );
+    }
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: color.withAlpha(a25),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+          border: Border.all(color: color.withAlpha(a20), width: 1.2),
+        ),
+        child: cardContent,
       ),
     );
   }
@@ -195,102 +220,194 @@ class _StudentDashboardState extends State<StudentDashboard> {
     final className = widget.cls['name'] ?? 'Class';
     final name = loginUser?.name ?? 'Student';
 
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-        
-        title: Text(
-          className, // ✅ class context
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.info_outline_rounded),
-            onPressed: () {
-              pushWithAnimation(context, ProfilePage(cls: widget.cls));
-            },
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.only(top: 16, left: 16, right: 16, bottom: 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              "Welcome $name 👋",
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w500,
-                color: Theme.of(context).textTheme.bodyMedium?.color,
+    return ValueListenableBuilder<AppStyle>(
+      valueListenable: ThemeService.appStyleNotifier,
+      builder: (context, style, _) {
+        final useLiquidGlass = style == AppStyle.liquidGlass;
+
+        return Scaffold(
+          extendBody: useLiquidGlass,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              onPressed: () => Navigator.pop(context),
+            ),
+            title: Text(
+              className,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final double cardWidth = 220;
-                final double cardHeight = 200;
-                final int crossAxisCount = (constraints.maxWidth ~/ 260).clamp(
-                  1,
-                  4,
-                );
-
-                final visibleCards = _getVisibleCards(_buildAllCards());
-
-                return GridView.builder(
-                  shrinkWrap: true, // ✅ makes grid take needed space
-                  physics:
-                      const NeverScrollableScrollPhysics(), // ✅ prevents double scroll
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.info_outline_rounded),
+                onPressed: () {
+                  pushWithAnimation(context, ProfilePage(cls: widget.cls));
+                },
+              ),
+            ],
+          ),
+          body: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.only(
+              top: 16,
+              left: 16,
+              right: 16,
+              bottom: 0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  "Welcome $name 👋",
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                    color: Theme.of(context).textTheme.bodyMedium?.color,
                   ),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount.clamp(1, 4),
-                    mainAxisSpacing: 20,
-                    crossAxisSpacing: 20,
-                    mainAxisExtent: cardHeight,
-                  ),
-                  itemCount: visibleCards.length,
-                  itemBuilder: (context, index) {
-                    return Center(
-                      child: SizedBox(
-                        width: cardWidth,
-                        height: cardHeight,
-                        child: visibleCards[index],
+                ),
+                const SizedBox(height: 16),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    const double cardWidth = 220;
+                    const double cardHeight = 200;
+                    final int crossAxisCount =
+                        (constraints.maxWidth ~/ 260).clamp(1, 4);
+                    final visibleCards =
+                        _getVisibleCards(_buildAllCards());
+
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
                       ),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 1,
+                        mainAxisSpacing: 20,
+                        crossAxisSpacing: 20,
+                        mainAxisExtent: cardHeight,
+                      ).copyWith(crossAxisCount: crossAxisCount),
+                      itemCount: visibleCards.length,
+                      itemBuilder: (context, index) {
+                        return Center(
+                          child: SizedBox(
+                            width: cardWidth,
+                            height: cardHeight,
+                            child: visibleCards[index],
+                          ),
+                        );
+                      },
                     );
                   },
-                );
-              },
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: LiquidGlassNavBar(
-        currentIndex: _selectedIndex,
-        onTap: _onNavTapped,
-        items: const [
-          LiquidGlassNavItem(icon: Icons.home_rounded, label: 'Home'),
-          LiquidGlassNavItem(
-            icon: Icons.picture_as_pdf_rounded,
-            label: 'Materials',
           ),
-          LiquidGlassNavItem(icon: Icons.quiz_rounded, label: 'Quiz'),
-          LiquidGlassNavItem(icon: Icons.chat_rounded, label: 'Chat'),
-        ],
-      ),
+          bottomNavigationBar: useLiquidGlass
+              ? LiquidGlassNavBar(
+                  currentIndex: _selectedIndex,
+                  onTap: _onNavTapped,
+                  items: const [
+                    LiquidGlassNavItem(
+                      icon: Icons.home_rounded,
+                      label: 'Home',
+                    ),
+                    LiquidGlassNavItem(
+                      icon: Icons.picture_as_pdf_rounded,
+                      label: 'Materials',
+                    ),
+                    LiquidGlassNavItem(
+                      icon: Icons.quiz_rounded,
+                      label: 'Quiz',
+                    ),
+                    LiquidGlassNavItem(
+                      icon: Icons.chat_rounded,
+                      label: 'Chat',
+                    ),
+                  ],
+                )
+              : Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .scaffoldBackgroundColor
+                        .withAlpha((0.85 * 255).round()),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(25),
+                      topRight: Radius.circular(25),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Theme.of(context)
+                            .shadowColor
+                            .withAlpha((0.05 * 255).round()),
+                        blurRadius: 10,
+                        offset: const Offset(0, -3),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(25),
+                      topRight: Radius.circular(25),
+                    ),
+                    child: NavigationBar(
+                      height: 70,
+                      backgroundColor:
+                          Theme.of(context).cardColor.withAlpha((0.7 * 255).round()),
+                      indicatorColor: Theme.of(context)
+                          .primaryColor
+                          .withAlpha((0.25 * 255).round()),
+                      selectedIndex: _selectedIndex,
+                      onDestinationSelected: _onNavTapped,
+                      labelBehavior:
+                          NavigationDestinationLabelBehavior.onlyShowSelected,
+                      labelTextStyle: WidgetStateProperty.all(
+                        TextStyle(color: Theme.of(context).primaryColor),
+                      ),
+                      destinations: [
+                        NavigationDestination(
+                          icon: const Icon(Icons.home_outlined),
+                          label: "Home",
+                          selectedIcon: Icon(
+                            Icons.home,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(Icons.picture_as_pdf_outlined),
+                          label: "Materials",
+                          selectedIcon: Icon(
+                            Icons.picture_as_pdf,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(Icons.quiz_outlined),
+                          label: "Quiz",
+                          selectedIcon: Icon(
+                            Icons.quiz,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(Icons.chat_outlined),
+                          label: "Chat",
+                          selectedIcon: Icon(
+                            Icons.chat,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+        );
+      },
     );
   }
 }
