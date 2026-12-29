@@ -11,6 +11,7 @@ import 'package:smartclass/screens/teacher_screen/teacher_dashboard.dart';
 import 'package:smartclass/widgets/liquid_glass.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:smartclass/widgets/liquid_glass_navbar.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
 
 class CommonDashboard extends StatefulWidget {
   const CommonDashboard({super.key});
@@ -420,7 +421,9 @@ class _CommonDashboardState extends State<CommonDashboard>
     // Data list
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 96, 16, 16),
+      padding: ThemeService.appStyleNotifier.value == AppStyle.liquidGlass
+          ? const EdgeInsets.fromLTRB(16, 96, 16, 16)
+          : const EdgeInsets.all(16),
       itemCount: list.length,
       itemBuilder: (ctx, i) {
         return _buildMaterialCard(list, i);
@@ -431,9 +434,87 @@ class _CommonDashboardState extends State<CommonDashboard>
   Widget _buildMaterialCard(List<Map<String, dynamic>> list, int index) {
     final cls = list[index];
     final teachername = cls['user_name'] ?? '';
-
     final currentUserId = supabase.auth.currentUser?.id;
     final isOwner = currentUserId != null && cls['created_by'] == currentUserId;
+    final useLiquidGlass =
+        ThemeService.appStyleNotifier.value == AppStyle.liquidGlass;
+
+    void openClass() {
+      pushWithAnimation(
+        context,
+        isOwner
+            ? TeacherDashboard(cls: cls)
+            : StudentDashboard(cls: cls),
+      ).then((_) {
+        if (mounted) fetchClasses();
+      });
+    }
+
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 23),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            spacing: 20,
+            children: [
+              Icon(
+                Icons.folder,
+                size: 48,
+                color: Theme.of(context).primaryColor,
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 5,
+                children: [
+                  Text(cls['name']),
+                  SelectableText('Code: ${cls['code']}'),
+                  const SizedBox(height: 15),
+                  Text(teachername),
+                ],
+              ),
+            ],
+          ),
+          Icon(
+            Icons.arrow_forward_ios,
+            color: Theme.of(context).primaryColor,
+          ),
+        ],
+      ),
+    );
+
+    final Widget card = useLiquidGlass
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: LiquidGlass(
+              radius: 20,
+              padding: EdgeInsets.zero,
+              refract: false,
+              tint: Theme.of(context).cardColor.withValues(alpha: 0.16),
+              onTap: openClass,
+              child: content,
+            ),
+          )
+        : Card(
+            color: Theme.of(context).cardColor,
+            elevation: 3,
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            shape: RoundedRectangleBorder(
+              side: BorderSide(
+                color: Theme.of(context).primaryColor,
+                width: 1.5,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              highlightColor: Colors.transparent,
+              splashFactory: InkRipple.splashFactory,
+              splashColor: Theme.of(context).primaryColor.withOpacity(0.1),
+              onTap: openClass,
+              child: content,
+            ),
+          );
 
     final slideTween = Tween<Offset>(
       begin: const Offset(0, 0.3),
@@ -444,61 +525,7 @@ class _CommonDashboardState extends State<CommonDashboard>
       opacity: _listAnimation,
       child: SlideTransition(
         position: _listAnimation.drive(slideTween),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: LiquidGlass(
-            radius: 20,
-            padding: EdgeInsets.zero,
-            // List items move with the overscroll transform. Keeping the
-            // liquid gloss/touch effect but disabling per-card backdrop
-            // sampling prevents edge overscroll frames from sampling black
-            // outside the viewport.
-            refract: false,
-            tint: Theme.of(context).cardColor.withValues(alpha: 0.16),
-            onTap: () {
-              pushWithAnimation(
-                context,
-                isOwner
-                    ? TeacherDashboard(cls: cls)
-                    : StudentDashboard(cls: cls),
-              ).then((_) {
-                if (mounted) fetchClasses();
-              });
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 23),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    spacing: 20,
-                    children: [
-                      Icon(
-                        Icons.folder,
-                        size: 48,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 5,
-                        children: [
-                          Text(cls['name']),
-                          SelectableText('Code: ${cls['code']}'),
-                          const SizedBox(height: 15),
-                          Text(teachername),
-                        ],
-                      ),
-                    ],
-                  ),
-                  Icon(
-                    Icons.arrow_forward_ios,
-                    color: Theme.of(context).primaryColor,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        child: card,
       ),
     );
   }
@@ -506,118 +533,175 @@ class _CommonDashboardState extends State<CommonDashboard>
   // ================= BUILD =================
   @override
   Widget build(BuildContext context) {
-    final user = supabase.auth.currentUser;
-    final avatarUrl = loginUser?.avatarUrl;
-    if (user == null) {
-      Future.microtask(() {
-        Navigator.pushReplacementNamed(context, '/loginGoogle');
-      });
-      return const SizedBox();
-    }
+    return ValueListenableBuilder<AppStyle>(
+      valueListenable: ThemeService.appStyleNotifier,
+      builder: (context, style, _) {
+        final useLiquidGlass = style == AppStyle.liquidGlass;
+        final user = supabase.auth.currentUser;
+        final avatarUrl = loginUser?.avatarUrl;
 
-    return Scaffold(
-      extendBody: true,
-      appBar: AppBar(
-        title: const Text('Classes'),
-        actions: [
-          IconButton(
-            icon: CircleAvatar(
-              backgroundColor: Colors.blueAccent,
-              radius: 15, // AppBar-friendly size
-              backgroundImage: avatarUrl != null
-                  ? NetworkImage(avatarUrl)
-                  : null,
-              child: avatarUrl == null
-                  ? const Icon(Icons.person, size: 20, color: Colors.white)
-                  : null,
-            ),
-            onPressed: () async {
-              final res = await pushWithAnimation(context, ProfilePageNew());
-              if (res == true) {
-                setState(() {
-                  loginUser = loginBox.get('profile');
-                });
-              }
-            },
-          ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          TabBarView(
-            controller: _tabController,
-            children: [
-              RefreshIndicator(
-                onRefresh: fetchClasses,
-                color: Theme.of(context).primaryColor,
-                child: buildClassList(joinedClasses),
-              ),
-              RefreshIndicator(
-                onRefresh: fetchClasses,
-                color: Theme.of(context).primaryColor,
-                child: buildClassList(createdClasses),
-              ),
-              // Keep the nested semester page header below the floating
-              // navigator so its title is never covered by the glass bar.
-              const Padding(
-                padding: EdgeInsets.only(top: 88),
-                child: SemResultPage(),
+        if (user == null) {
+          Future.microtask(() {
+            if (mounted) {
+              Navigator.pushReplacementNamed(context, '/loginGoogle');
+            }
+          });
+          return const SizedBox();
+        }
+
+        return Scaffold(
+          extendBody: useLiquidGlass,
+          appBar: AppBar(
+            title: const Text('Classes'),
+            bottom: useLiquidGlass
+                ? null
+                : TabBar(
+                    unselectedLabelColor: Colors.white60,
+                    labelColor: Colors.white,
+                    indicatorColor: Colors.white,
+                    physics: const BouncingScrollPhysics(),
+                    controller: _tabController,
+                    tabs: const [
+                      Tab(text: 'Joined'),
+                      Tab(text: 'Created'),
+                      Tab(text: 'semester'),
+                    ],
+                  ),
+            actions: [
+              IconButton(
+                icon: CircleAvatar(
+                  backgroundColor: Colors.blueAccent,
+                  radius: 15,
+                  backgroundImage:
+                      avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                  child: avatarUrl == null
+                      ? const Icon(Icons.person, size: 20, color: Colors.white)
+                      : null,
+                ),
+                onPressed: () async {
+                  final res =
+                      await pushWithAnimation(context, ProfilePageNew());
+                  if (res == true && mounted) {
+                    setState(() {
+                      loginUser = loginBox.get('profile');
+                    });
+                  }
+                },
               ),
             ],
           ),
-          Positioned(
-            top: 12,
-            left: 0,
-            right: 0,
-            child: LiquidGlassNavBar(
-              useSafeArea: false,
-              currentIndex: _tabController.index,
-              onTap: (index) => _tabController.animateTo(index),
-              items: const [
-                LiquidGlassNavItem(
-                  icon: Icons.group_outlined,
-                  label: 'Joined',
+          body: useLiquidGlass
+              ? Stack(
+                  children: [
+                    TabBarView(
+                      controller: _tabController,
+                      children: [
+                        RefreshIndicator(
+                          onRefresh: fetchClasses,
+                          color: Theme.of(context).primaryColor,
+                          child: buildClassList(joinedClasses),
+                        ),
+                        RefreshIndicator(
+                          onRefresh: fetchClasses,
+                          color: Theme.of(context).primaryColor,
+                          child: buildClassList(createdClasses),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 88),
+                          child: SemResultPage(),
+                        ),
+                      ],
+                    ),
+                    Positioned(
+                      top: 12,
+                      left: 0,
+                      right: 0,
+                      child: LiquidGlassNavBar(
+                        useSafeArea: false,
+                        currentIndex: _tabController.index,
+                        onTap: (index) => _tabController.animateTo(index),
+                        items: const [
+                          LiquidGlassNavItem(
+                            icon: Icons.group_outlined,
+                            label: 'Joined',
+                          ),
+                          LiquidGlassNavItem(
+                            icon: Icons.add_business_outlined,
+                            label: 'Created',
+                          ),
+                          LiquidGlassNavItem(
+                            icon: Icons.school_outlined,
+                            label: 'Semester',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              : TabBarView(
+                  controller: _tabController,
+                  children: [
+                    RefreshIndicator(
+                      onRefresh: fetchClasses,
+                      color: Theme.of(context).primaryColor,
+                      child: buildClassList(joinedClasses),
+                    ),
+                    RefreshIndicator(
+                      onRefresh: fetchClasses,
+                      color: Theme.of(context).primaryColor,
+                      child: buildClassList(createdClasses),
+                    ),
+                    SemResultPage(),
+                  ],
                 ),
-                LiquidGlassNavItem(
-                  icon: Icons.add_business_outlined,
-                  label: 'Created',
-                ),
-                LiquidGlassNavItem(
-                  icon: Icons.school_outlined,
-                  label: 'Semester',
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-
-      floatingActionButton: _tabController.index == 2
-    ? null
-    : LiquidGlass(
-        onTap: _tabController.index == 0 ? joinClass : createClass,
-        radius: 30,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              _tabController.index == 0
-                  ? Icons.group_add_rounded
-                  : Icons.add_circle_outline_rounded,
-              color: Theme.of(context).primaryColor,
-            ),
-            const SizedBox(width: 9),
-            Text(
-              _tabController.index == 0 ? 'Join class' : 'Create class',
-              style: TextStyle(
-                color: Theme.of(context).primaryColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
+          floatingActionButton: _tabController.index == 2
+              ? null
+              : useLiquidGlass
+                  ? LiquidGlass(
+                      onTap: _tabController.index == 0 ? joinClass : createClass,
+                      radius: 30,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 15,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _tabController.index == 0
+                                ? Icons.group_add_rounded
+                                : Icons.add_circle_outline_rounded,
+                            color: Theme.of(context).primaryColor,
+                          ),
+                          const SizedBox(width: 9),
+                          Text(
+                            _tabController.index == 0
+                                ? 'Join class'
+                                : 'Create class',
+                            style: TextStyle(
+                              color: Theme.of(context).primaryColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : FloatingActionButton(
+                      splashColor:
+                          Theme.of(context).primaryColor.withAlpha(100),
+                      backgroundColor: Theme.of(context).primaryColor,
+                      foregroundColor: Colors.white,
+                      onPressed: () {
+                        if (_tabController.index == 0) {
+                          joinClass();
+                        } else {
+                          createClass();
+                        }
+                      },
+                      child: const Icon(Icons.add),
+                    ),
+        );
+      },
     );
   }
 }
