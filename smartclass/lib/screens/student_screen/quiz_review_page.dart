@@ -35,25 +35,39 @@ class _QuizReviewPageState extends State<QuizReviewPage> {
     final user = supabase.auth.currentUser;
     if (user == null) throw Exception('Please sign in again.');
 
-    final response = await supabase
-        .rpc(
-          'get_student_quiz_review',
-          params: {
-            'p_class_id': widget.classId,
-            'p_quiz_id': widget.quizId,
-            if (widget.resultId != null) 'p_result_id': widget.resultId,
-          },
-        )
-        .timeout(
-          const Duration(seconds: 20),
-          onTimeout: () => throw TimeoutException('Review fetch timed out'),
+    dynamic response;
+    try {
+      response = await supabase
+          .rpc(
+            'get_student_quiz_review',
+            params: {
+              'p_class_id': widget.classId,
+              'p_quiz_id': widget.quizId,
+              if (widget.resultId != null) 'p_result_id': widget.resultId,
+            },
+          )
+          .timeout(
+            const Duration(seconds: 20),
+            onTimeout: () => throw TimeoutException('Review fetch timed out'),
+          );
+    } on PostgrestException catch (error) {
+      if (error.code == 'PGRST202') {
+        throw Exception(
+          'Quiz review is not enabled on the database yet. Apply the latest Supabase migration, then tap Retry.',
         );
+      }
+      rethrow;
+    }
 
     if (response is! Map) throw Exception('Invalid quiz review response');
     return Map<String, dynamic>.from(response);
   }
 
-  void _retry() => setState(() => _reviewFuture = _fetchReview());
+  void _retry() {
+    setState(() {
+      _reviewFuture = _fetchReview();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -354,22 +368,49 @@ class _ReviewMessage extends StatelessWidget {
   const _ReviewMessage({required this.title, required this.message, required this.onRetry});
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.assignment_late_outlined, size: 48),
-              const SizedBox(height: 12),
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 6),
-              Text(message, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: onRetry, child: const Text('Retry')),
-            ],
-          ),
-        ),
+  Widget build(BuildContext context) => ValueListenableBuilder<AppStyle>(
+        valueListenable: ThemeService.appStyleNotifier,
+        builder: (context, style, _) {
+          final retry = style == AppStyle.liquidGlass
+              ? LiquidGlass(
+                  radius: 999,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 14,
+                  ),
+                  refract: false,
+                  onTap: onRetry,
+                  child: Text(
+                    'Retry',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                )
+              : FilledButton(
+                  onPressed: onRetry,
+                  child: const Text('Retry'),
+                );
+
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.assignment_late_outlined, size: 48),
+                  const SizedBox(height: 12),
+                  Text(title, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 6),
+                  Text(message, textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  retry,
+                ],
+              ),
+            ),
+          );
+        },
       );
 }
 
