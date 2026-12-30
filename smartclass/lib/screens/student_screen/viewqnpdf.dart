@@ -8,6 +8,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:smartclass/services/private_storage_service.dart';
 import 'package:dio/dio.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:smartclass/widgets/liquid_glass_field.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
 
 class ViewMaterialsQNPage extends StatefulWidget {
   final String classId; // ✅ NEW
@@ -158,7 +161,10 @@ class _ViewMaterialsQNPageState extends State<ViewMaterialsQNPage>
     pushWithAnimation(context, PDFViewerPage(pdfUrl: url, title: title));
   }
 
-  Future<String?> _resolvePrivateFileUrl(String reference, String bucket) async {
+  Future<String?> _resolvePrivateFileUrl(
+    String reference,
+    String bucket,
+  ) async {
     try {
       return await PrivateStorageService().createSignedUrl(
         reference,
@@ -168,7 +174,9 @@ class _ViewMaterialsQNPageState extends State<ViewMaterialsQNPage>
       if (!mounted) return null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Unable to access this file. Check class access and retry.'),
+          content: const Text(
+            'Unable to access this file. Check class access and retry.',
+          ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -515,28 +523,18 @@ class _ViewMaterialsQNPageState extends State<ViewMaterialsQNPage>
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  InkWell(
+                  AppStyleIconAction(
+                    icon: Icons.open_in_new,
+                    label: 'Open question bank externally',
+                    color: Theme.of(context).primaryColor,
                     onTap: () => _openMaterialExternal(url),
-                    borderRadius: BorderRadius.circular(50),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Icon(
-                        Icons.open_in_new,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ),
                   ),
                   const SizedBox(width: 8),
-                  InkWell(
+                  AppStyleIconAction(
+                    icon: Icons.download,
+                    label: 'Download question bank',
+                    color: Theme.of(context).primaryColor,
                     onTap: () => _confirmAndDownload(url, "$subject.pdf"),
-                    borderRadius: BorderRadius.circular(50),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Icon(
-                        Icons.download,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ),
                   ),
                 ],
               ),
@@ -626,7 +624,12 @@ class _ViewMaterialsQNPageState extends State<ViewMaterialsQNPage>
     // Data list
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        ThemeService.appStyleNotifier.value == AppStyle.liquidGlass ? 92 : 16,
+        16,
+        16,
+      ),
       itemCount: _filteredMaterials.length,
       itemBuilder: (context, index) =>
           _buildMaterialCard(_filteredMaterials[index], index),
@@ -646,30 +649,16 @@ class _ViewMaterialsQNPageState extends State<ViewMaterialsQNPage>
         iconTheme: const IconThemeData(color: Colors.white),
         elevation: 0,
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search by subject name...',
-                prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                filled: true,
-
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _fetchMaterials,
-              color: Theme.of(context).primaryColor,
-              child: _buildContent(),
-            ),
-          ),
-        ],
+      body: AppStyleSearchLayout(
+        search: AppStyleSearchField(
+          controller: _searchController,
+          hint: 'Search by subject name...',
+        ),
+        content: RefreshIndicator(
+          onRefresh: _fetchMaterials,
+          color: Theme.of(context).primaryColor,
+          child: _buildContent(),
+        ),
       ),
     );
   }

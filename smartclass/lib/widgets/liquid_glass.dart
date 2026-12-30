@@ -75,8 +75,9 @@ class AppStyleDialog extends StatelessWidget {
                 ),
                 inputDecorationTheme: theme.inputDecorationTheme.copyWith(
                   filled: true,
-                  fillColor: (dark ? Colors.white : Colors.black)
-                      .withValues(alpha: 0.07),
+                  fillColor: (dark ? Colors.white : Colors.black).withValues(
+                    alpha: 0.07,
+                  ),
                   border: field,
                   enabledBorder: field,
                   focusedBorder: field,
@@ -104,8 +105,9 @@ class _GlassTileShape extends ShapeBorder {
   ShapeBorder scale(double t) => this;
 
   @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => Path()
-    ..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(28)));
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      Path()
+        ..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(28)));
 
   @override
   Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
@@ -159,8 +161,9 @@ class _LiquidGlassState extends State<LiquidGlass>
   static Future<FragmentProgram>? _program;
 
   // 0 = resting, 1 = pressed. The spring overshoots, like jelly.
-  late final AnimationController _press =
-      AnimationController.unbounded(vsync: this);
+  late final AnimationController _press = AnimationController.unbounded(
+    vsync: this,
+  );
 
   FragmentShader? _shader;
   Offset _start = Offset.zero;
@@ -174,8 +177,9 @@ class _LiquidGlassState extends State<LiquidGlass>
 
   Future<void> _load() async {
     try {
-      final program = await (_program ??=
-          FragmentProgram.fromAsset('shaders/liquid_glass.frag'));
+      final program = await (_program ??= FragmentProgram.fromAsset(
+        'shaders/liquid_glass.frag',
+      ));
       if (mounted) setState(() => _shader = program.fragmentShader());
     } catch (e) {
       debugPrint('LiquidGlass: shader failed: $e');
@@ -190,12 +194,14 @@ class _LiquidGlassState extends State<LiquidGlass>
   }
 
   void _spring(double target) {
-    _press.animateWith(SpringSimulation(
-      const SpringDescription(mass: 1, stiffness: 380, damping: 15),
-      _press.value,
-      target,
-      _press.velocity,
-    ));
+    _press.animateWith(
+      SpringSimulation(
+        const SpringDescription(mass: 1, stiffness: 380, damping: 15),
+        _press.value,
+        target,
+        _press.velocity,
+      ),
+    );
   }
 
   @override
@@ -205,11 +211,15 @@ class _LiquidGlassState extends State<LiquidGlass>
     final dpr = MediaQuery.devicePixelRatioOf(context);
 
     final glass = Listener(
-      onPointerDown: widget.interactive ? (e) {
-        _start = _touch = e.localPosition;
-        _spring(1);
-      } : null,
-      onPointerMove: widget.interactive ? (e) => _touch = e.localPosition : null,
+      onPointerDown: widget.interactive
+          ? (e) {
+              _start = _touch = e.localPosition;
+              _spring(1);
+            }
+          : null,
+      onPointerMove: widget.interactive
+          ? (e) => _touch = e.localPosition
+          : null,
       onPointerUp: widget.interactive ? (_) => _spring(0) : null,
       onPointerCancel: widget.interactive ? (_) => _spring(0) : null,
       child: AnimatedBuilder(
@@ -240,7 +250,8 @@ class _LiquidGlassState extends State<LiquidGlass>
                         borderRadius: BorderRadius.circular(widget.radius),
                         child: ColoredBox(
                           color: Colors.transparent,
-                          child: widget.refract &&
+                          child:
+                              widget.refract &&
                                   shader != null &&
                                   ImageFilter.isShaderFilterSupported
                               ? _Lens(shader, dpr, widget.radius)
@@ -253,8 +264,7 @@ class _LiquidGlassState extends State<LiquidGlass>
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             color: widget.tint,
-                            borderRadius:
-                                BorderRadius.circular(widget.radius),
+                            borderRadius: BorderRadius.circular(widget.radius),
                           ),
                         ),
                       ),
@@ -348,8 +358,8 @@ class AppStyleActionButton extends StatelessWidget {
         }
 
         final labelText = label is Text ? (label as Text).data ?? '' : '';
-        final completed = labelText.contains('Uploaded') ||
-            labelText.contains('Generated');
+        final completed =
+            labelText.contains('Uploaded') || labelText.contains('Generated');
         final primary = Theme.of(context).primaryColor;
         final contentColor = completed ? Colors.green : primary;
 
@@ -367,11 +377,7 @@ class AppStyleActionButton extends StatelessWidget {
               width: double.infinity,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  icon,
-                  const SizedBox(width: 8),
-                  label,
-                ],
+                children: [icon, const SizedBox(width: 8), label],
               ),
             ),
           ),
@@ -454,6 +460,51 @@ class LiquidGlassIconButton extends StatelessWidget {
   }
 }
 
+class AppStyleIconAction extends StatelessWidget {
+  const AppStyleIconAction({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppStyle>(
+      valueListenable: ThemeService.appStyleNotifier,
+      builder: (context, style, _) {
+        if (style == AppStyle.liquidGlass) {
+          return LiquidGlass(
+            radius: 13,
+            padding: EdgeInsets.zero,
+            refract: false,
+            tint: color.withValues(alpha: 0.12),
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: 42,
+              child: Icon(icon, size: 21, color: color),
+            ),
+          );
+        }
+        return InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(50),
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: Icon(icon, color: color),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// A glass bar holding several actions.
 class LiquidGlassActionBar extends StatelessWidget {
   const LiquidGlassActionBar({super.key, required this.children});
@@ -464,10 +515,7 @@ class LiquidGlassActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return LiquidGlass(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: children,
-      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: children),
     );
   }
 }
@@ -508,9 +556,9 @@ class LiquidGlassTile extends StatelessWidget {
 }
 
 RRect _shape(Size size, double radius) => RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(radius.clamp(0.0, size.shortestSide / 2)),
-    );
+  Offset.zero & size,
+  Radius.circular(radius.clamp(0.0, size.shortestSide / 2)),
+);
 
 class _ShadowPainter extends CustomPainter {
   const _ShadowPainter(this.radius, this.dark);
@@ -522,10 +570,12 @@ class _ShadowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final shape = _shape(size, radius);
     canvas.save();
-    canvas.clipPath(Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect((Offset.zero & size).inflate(40))
-      ..addRRect(shape));
+    canvas.clipPath(
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect((Offset.zero & size).inflate(40))
+        ..addRRect(shape),
+    );
     canvas.drawRRect(
       shape.shift(const Offset(3, 7)),
       Paint()
@@ -555,7 +605,7 @@ class _GlossPainter extends CustomPainter {
     final k = dark ? 0.45 : 1.0;
     Color white(double a) => Colors.white.withValues(alpha: a * k);
     Color edge(double a) =>
-    dark ? white(a) : Colors.black.withValues(alpha: a * 0.15);
+        dark ? white(a) : Colors.black.withValues(alpha: a * 0.15);
 
     canvas.save();
     canvas.clipRRect(shape);

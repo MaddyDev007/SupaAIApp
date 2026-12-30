@@ -9,6 +9,9 @@ import 'package:dio/dio.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:smartclass/screens/common_screen/error_page.dart';
+import 'package:smartclass/widgets/liquid_glass_field.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
 
 class ViewMaterialsPage extends StatefulWidget {
   final String classId; // ✅ NEW
@@ -189,7 +192,10 @@ class _ViewMaterialsPageState extends State<ViewMaterialsPage>
     pushWithAnimation(context, PDFViewerPage(pdfUrl: url, title: title));
   }
 
-  Future<String?> _resolvePrivateFileUrl(String reference, String bucket) async {
+  Future<String?> _resolvePrivateFileUrl(
+    String reference,
+    String bucket,
+  ) async {
     try {
       return await PrivateStorageService().createSignedUrl(
         reference,
@@ -199,7 +205,9 @@ class _ViewMaterialsPageState extends State<ViewMaterialsPage>
       if (!mounted) return null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Unable to access this file. Check class access and retry.'),
+          content: const Text(
+            'Unable to access this file. Check class access and retry.',
+          ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -542,28 +550,18 @@ class _ViewMaterialsPageState extends State<ViewMaterialsPage>
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  InkWell(
+                  AppStyleIconAction(
+                    icon: Icons.open_in_new,
+                    label: 'Open material externally',
+                    color: Theme.of(context).primaryColor,
                     onTap: () => _openMaterialExternal(url),
-                    borderRadius: BorderRadius.circular(50),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Icon(
-                        Icons.open_in_new,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ),
                   ),
                   const SizedBox(width: 8),
-                  InkWell(
+                  AppStyleIconAction(
+                    icon: Icons.download,
+                    label: 'Download material',
+                    color: Theme.of(context).primaryColor,
                     onTap: () => _confirmAndDownload(url, "$subject.pdf"),
-                    borderRadius: BorderRadius.circular(50),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Icon(
-                        Icons.download,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ),
                   ),
                 ],
               ),
@@ -630,7 +628,12 @@ class _ViewMaterialsPageState extends State<ViewMaterialsPage>
     // Data list
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        ThemeService.appStyleNotifier.value == AppStyle.liquidGlass ? 92 : 16,
+        16,
+        16,
+      ),
       itemCount: _filteredMaterials.length,
       itemBuilder: (context, index) =>
           _buildMaterialCard(_filteredMaterials[index], index),
@@ -656,27 +659,15 @@ class _ViewMaterialsPageState extends State<ViewMaterialsPage>
           decoration: BoxDecoration(
             color: Theme.of(context).scaffoldBackgroundColor,
           ),
-          child: RefreshIndicator(
-            onRefresh: _fetchMaterials,
-            color: Theme.of(context).primaryColor,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: TextField(
-                    controller: _searchController,
-                    // cursorColor: Colors.blueAccent,
-                    decoration: InputDecoration(
-                      hintText: 'Search by subject name...',
-                      prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                      filled: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Expanded(child: _buildContent()),
-              ],
+          child: AppStyleSearchLayout(
+            search: AppStyleSearchField(
+              controller: _searchController,
+              hint: 'Search by subject name...',
+            ),
+            content: RefreshIndicator(
+              onRefresh: _fetchMaterials,
+              color: Theme.of(context).primaryColor,
+              child: _buildContent(),
             ),
           ),
         ),

@@ -67,6 +67,9 @@ dev_dependencies:
 dependency_overrides:
   pdfx:
     path: third_party/pdfx
+  # image 4.11.0 calls archive's unavailable decodeLazy API.
+  # Keep the compatible 4.5.x release until the upstream versions align.
+  image: 4.5.4
 
 flutter_launcher_icons:
   android: "ic_launcher"

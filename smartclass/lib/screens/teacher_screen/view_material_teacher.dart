@@ -8,6 +8,10 @@ import 'package:smartclass/services/private_storage_service.dart';
 import 'package:dio/dio.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:smartclass/widgets/liquid_glass_field.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
+
 // import 'package:path_provider/path_provider.dart';
 // import 'package:url_launcher/url_launcher.dart';
 
@@ -71,14 +75,17 @@ class _ViewMaterialsTeacherPageState extends State<ViewMaterialsTeacherPage>
   }
 
   void _resetSearchAndFetch() {
-  _searchController.clear(); // ✅ clears TextField
-  setState(() {
-    _filteredMaterials = List.from(_materials); // ✅ reset filter
-  });
-  _fetchMaterials(); // optional, only if you want fresh data
-}
+    _searchController.clear(); // ✅ clears TextField
+    setState(() {
+      _filteredMaterials = List.from(_materials); // ✅ reset filter
+    });
+    _fetchMaterials(); // optional, only if you want fresh data
+  }
 
-  Future<String?> _resolvePrivateFileUrl(String reference, String bucket) async {
+  Future<String?> _resolvePrivateFileUrl(
+    String reference,
+    String bucket,
+  ) async {
     try {
       return await PrivateStorageService().createSignedUrl(
         reference,
@@ -88,7 +95,9 @@ class _ViewMaterialsTeacherPageState extends State<ViewMaterialsTeacherPage>
       if (!mounted) return null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Unable to access this file. Check class access and retry.'),
+          content: const Text(
+            'Unable to access this file. Check class access and retry.',
+          ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -103,15 +112,19 @@ class _ViewMaterialsTeacherPageState extends State<ViewMaterialsTeacherPage>
 
     if (uri == null) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar( SnackBar(
-        backgroundColor: Theme.of(context).cardColor,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-        content: Text('Invalid URL.',style: TextStyle(color: Theme.of(context).dividerColor))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Theme.of(context).cardColor,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          content: Text(
+            'Invalid URL.',
+            style: TextStyle(color: Theme.of(context).dividerColor),
+          ),
+        ),
+      );
       return;
     }
 
@@ -124,26 +137,34 @@ class _ViewMaterialsTeacherPageState extends State<ViewMaterialsTeacherPage>
 
       if (!launched && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-           SnackBar(
+          SnackBar(
             backgroundColor: Theme.of(context).cardColor,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-            content: Text('Could not open the material.',style: TextStyle(color: Theme.of(context).dividerColor))),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            content: Text(
+              'Could not open the material.',
+              style: TextStyle(color: Theme.of(context).dividerColor),
+            ),
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(
-          backgroundColor: Theme.of(context).cardColor,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-          content: Text('Error opening material: $e',style: TextStyle(color: Theme.of(context).dividerColor))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Theme.of(context).cardColor,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            content: Text(
+              'Error opening material: $e',
+              style: TextStyle(color: Theme.of(context).dividerColor),
+            ),
+          ),
+        );
       }
     }
   }
@@ -603,37 +624,25 @@ class _ViewMaterialsTeacherPageState extends State<ViewMaterialsTeacherPage>
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  InkWell(
+                  AppStyleIconAction(
+                    icon: Icons.open_in_new,
+                    label: 'Open material externally',
+                    color: Theme.of(context).primaryColor,
                     onTap: () => _openMaterialExternal(url),
-                    borderRadius: BorderRadius.circular(50),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Icon(
-                        Icons.open_in_new,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ),
                   ),
                   const SizedBox(width: 8),
-                  InkWell(
+                  AppStyleIconAction(
+                    icon: Icons.download,
+                    label: 'Download material',
+                    color: Theme.of(context).primaryColor,
                     onTap: () => _confirmAndDownload(url, "$subject.pdf"),
-                    borderRadius: BorderRadius.circular(50),
-                    child: Padding(
-                      padding: EdgeInsets.all(6),
-                      child: Icon(
-                        Icons.download,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ),
                   ),
                   const SizedBox(width: 8),
-                  InkWell(
+                  AppStyleIconAction(
+                    icon: Icons.delete,
+                    label: 'Delete material',
+                    color: Colors.red,
                     onTap: () => _deleteMaterial(url, id),
-                    borderRadius: BorderRadius.circular(50),
-                    child: const Padding(
-                      padding: EdgeInsets.all(6),
-                      child: Icon(Icons.delete, color: Colors.red),
-                    ),
                   ),
                 ],
               ),
@@ -689,7 +698,7 @@ class _ViewMaterialsTeacherPageState extends State<ViewMaterialsTeacherPage>
             type: SmartErrorType.notFound,
             title: 'No materials yet',
             message: 'Try a different search or pull to refresh.',
-            onRetry:_resetSearchAndFetch,
+            onRetry: _resetSearchAndFetch,
           ),
           // const SizedBox(height: 300),
         ],
@@ -699,7 +708,12 @@ class _ViewMaterialsTeacherPageState extends State<ViewMaterialsTeacherPage>
     // Data list
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        ThemeService.appStyleNotifier.value == AppStyle.liquidGlass ? 92 : 16,
+        16,
+        16,
+      ),
       itemCount: _filteredMaterials.length,
       itemBuilder: (context, index) =>
           _buildMaterialCard(_filteredMaterials[index], index),
@@ -723,27 +737,15 @@ class _ViewMaterialsTeacherPageState extends State<ViewMaterialsTeacherPage>
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
         ),
-        child: RefreshIndicator(
-          onRefresh: _fetchMaterials,
-          color: Theme.of(context).primaryColor,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search materials by name...',
-                    prefixIcon: const Icon(Icons.search, color: Colors.grey),
-
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 8),
-              Expanded(child: _buildContent()),
-            ],
+        child: AppStyleSearchLayout(
+          search: AppStyleSearchField(
+            controller: _searchController,
+            hint: 'Search materials by name...',
+          ),
+          content: RefreshIndicator(
+            onRefresh: _fetchMaterials,
+            color: Theme.of(context).primaryColor,
+            child: _buildContent(),
           ),
         ),
       ),

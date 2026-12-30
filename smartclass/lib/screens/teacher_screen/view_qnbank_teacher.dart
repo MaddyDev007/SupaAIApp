@@ -8,6 +8,9 @@ import 'package:smartclass/services/private_storage_service.dart';
 import 'package:dio/dio.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:smartclass/widgets/liquid_glass_field.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
 
 class ViewQNBankTeacherPage extends StatefulWidget {
   final String classId;
@@ -111,11 +114,11 @@ class _ViewQNBankTeacherPageState extends State<ViewQNBankTeacherPage>
   }
 
   void _resetSearchAndFetch() {
-  _searchQuery = '';
-  _searchController.clear(); // clears TextField
-  _filteredMaterials = List.from(_materials);
-  _fetchMaterials();
-}
+    _searchQuery = '';
+    _searchController.clear(); // clears TextField
+    _filteredMaterials = List.from(_materials);
+    _fetchMaterials();
+  }
 
   static const _curve = Cubic(0.22, 0.61, 0.36, 1.0);
   static final _slideTween = Tween<Offset>(
@@ -252,7 +255,10 @@ class _ViewQNBankTeacherPageState extends State<ViewQNBankTeacherPage>
   }
 
   // 🌐 Open Material URL
-  Future<String?> _resolvePrivateFileUrl(String reference, String bucket) async {
+  Future<String?> _resolvePrivateFileUrl(
+    String reference,
+    String bucket,
+  ) async {
     try {
       return await PrivateStorageService().createSignedUrl(
         reference,
@@ -262,7 +268,9 @@ class _ViewQNBankTeacherPageState extends State<ViewQNBankTeacherPage>
       if (!mounted) return null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Unable to access this file. Check class access and retry.'),
+          content: const Text(
+            'Unable to access this file. Check class access and retry.',
+          ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -563,10 +571,7 @@ class _ViewQNBankTeacherPageState extends State<ViewQNBankTeacherPage>
           elevation: 3,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: Theme.of(context).primaryColor,
-              width: 1.5,
-            ),
+            side: BorderSide(color: Theme.of(context).primaryColor, width: 1.5),
           ),
           margin: const EdgeInsets.symmetric(vertical: 8),
           child: InkWell(
@@ -591,37 +596,25 @@ class _ViewQNBankTeacherPageState extends State<ViewQNBankTeacherPage>
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  InkWell(
+                  AppStyleIconAction(
+                    icon: Icons.open_in_new,
+                    label: 'Open question bank externally',
+                    color: Theme.of(context).primaryColor,
                     onTap: () => _openMaterialExternal(url),
-                    borderRadius: BorderRadius.circular(50),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Icon(
-                        Icons.open_in_new,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ),
                   ),
                   const SizedBox(width: 8),
-                  InkWell(
+                  AppStyleIconAction(
+                    icon: Icons.download,
+                    label: 'Download question bank',
+                    color: Theme.of(context).primaryColor,
                     onTap: () => _confirmAndDownload(url, "$subject.pdf"),
-                    borderRadius: BorderRadius.circular(50),
-                    child: Padding(
-                      padding: EdgeInsets.all(6),
-                      child: Icon(
-                        Icons.download,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ),
                   ),
                   const SizedBox(width: 8),
-                  InkWell(
+                  AppStyleIconAction(
+                    icon: Icons.delete,
+                    label: 'Delete question bank',
+                    color: Colors.red,
                     onTap: () => _deleteMaterial(context, url, material['id']),
-                    borderRadius: BorderRadius.circular(50),
-                    child: const Padding(
-                      padding: EdgeInsets.all(6),
-                      child: Icon(Icons.delete, color: Colors.red),
-                    ),
                   ),
                 ],
               ),
@@ -687,7 +680,12 @@ class _ViewQNBankTeacherPageState extends State<ViewQNBankTeacherPage>
     // Data list
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        ThemeService.appStyleNotifier.value == AppStyle.liquidGlass ? 92 : 16,
+        16,
+        16,
+      ),
       itemCount: _filteredMaterials.length,
       itemBuilder: (context, index) =>
           _buildMaterialCard(_filteredMaterials[index], index),
@@ -712,30 +710,19 @@ class _ViewQNBankTeacherPageState extends State<ViewQNBankTeacherPage>
           decoration: BoxDecoration(
             color: Theme.of(context).scaffoldBackgroundColor,
           ),
-          child: RefreshIndicator(
-            onRefresh: _fetchMaterials,
-            color: Theme.of(context).primaryColor,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (value) {
-                      _searchQuery = value;
-                      _applyFilters();
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'Search by subject...',
-                      prefixIcon: const Icon(Icons.search, color: Colors.grey),
-
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Expanded(child: _buildContent()),
-              ],
+          child: AppStyleSearchLayout(
+            search: AppStyleSearchField(
+              controller: _searchController,
+              hint: 'Search by subject...',
+              onChanged: (value) {
+                _searchQuery = value;
+                _applyFilters();
+              },
+            ),
+            content: RefreshIndicator(
+              onRefresh: _fetchMaterials,
+              color: Theme.of(context).primaryColor,
+              child: _buildContent(),
             ),
           ),
         ),
