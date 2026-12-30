@@ -8,6 +8,9 @@ import 'package:open_filex/open_filex.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
+import 'package:smartclass/widgets/liquid_glass_field.dart';
 
 class SemResultPage extends StatefulWidget {
   
@@ -184,14 +187,20 @@ class _SemResultPageState extends State<SemResultPage> {
     return f;
   }
 
-  Widget _txt(String t, TextEditingController c) => TextField(
-    controller: c,
-    
-    decoration: InputDecoration(
-      labelText: t,
-     
-    ),
-  );
+  Widget _txt(String t, TextEditingController c) =>
+      ValueListenableBuilder<AppStyle>(
+        valueListenable: ThemeService.appStyleNotifier,
+        builder: (context, style, _) {
+          if (style == AppStyle.liquidGlass) {
+            return LiquidGlassField(controller: c, hint: t);
+          }
+          return TextField(
+            controller: c,
+            decoration: InputDecoration(labelText: t),
+          
+          );
+        },
+      );
 
   Future<Uint8List> _buildPdf(Map<String, dynamic> data) async {
     final pdf = pw.Document();
@@ -376,47 +385,69 @@ class _SemResultPageState extends State<SemResultPage> {
             _txt("Date of Birth (DD-MM-YYYY)", _dob),
             const SizedBox(height: 20),
 
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _loading ? null : fetchResult,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 17),
-                  backgroundColor: Theme.of(context).primaryColor,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: _loading
+            ValueListenableBuilder<AppStyle>(
+              valueListenable: ThemeService.appStyleNotifier,
+              builder: (context, style, _) {
+                final liquid = style == AppStyle.liquidGlass;
+                final textColor = liquid
+                    ? Theme.of(context).primaryColor
+                    : Colors.white;
+                final child = _loading
                     ? Row(
                         mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
+                        children: [
                           SizedBox(
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
-                              color: Colors.white,
+                              color: textColor,
                               strokeWidth: 2,
                             ),
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           Text(
-                            "Fetching...",
+                            'Fetching...',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: textColor,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ],
                       )
-                    : const Text(
-                        "Fetch Result",
+                    : Text(
+                        'Fetch Result',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: textColor,
                           fontWeight: FontWeight.bold,
                         ),
-                      ),
-              ),
+                      );
+
+                return SizedBox(
+                  width: double.infinity,
+                  child: liquid
+                      ? LiquidGlass(
+                          radius: 16,
+                          padding: const EdgeInsets.symmetric(vertical: 17),
+                          refract: false,
+                          onTap: _loading ? null : fetchResult,
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: Center(child: child),
+                          ),
+                        )
+                      : ElevatedButton(
+                          onPressed: _loading ? null : fetchResult,
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 17),
+                            backgroundColor: Theme.of(context).primaryColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: child,
+                        ),
+                );
+              },
             ),
 
             const SizedBox(height: 10),

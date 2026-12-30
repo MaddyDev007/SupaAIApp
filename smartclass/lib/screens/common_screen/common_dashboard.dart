@@ -9,6 +9,7 @@ import 'package:smartclass/screens/student_screen/sem_result.dart';
 import 'package:smartclass/screens/student_screen/student_dashboard.dart';
 import 'package:smartclass/screens/teacher_screen/teacher_dashboard.dart';
 import 'package:smartclass/widgets/liquid_glass.dart';
+import 'package:smartclass/widgets/liquid_glass_field.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:smartclass/widgets/liquid_glass_navbar.dart';
 import 'package:smartclass/screens/theme/theme_service.dart';
@@ -25,7 +26,7 @@ class _CommonDashboardState extends State<CommonDashboard>
   final supabase = Supabase.instance.client;
 
   late TabController _tabController;
-
+  
   late Box<LoginModel> loginBox;
   LoginModel? loginUser;
 
@@ -165,21 +166,57 @@ class _CommonDashboardState extends State<CommonDashboard>
 
   // ================= CREATE CLASS =================
 
+  Widget _dialogButton({
+    required Widget child,
+    required VoidCallback onPressed,
+  }) {
+    if (ThemeService.appStyleNotifier.value == AppStyle.liquidGlass) {
+      return LiquidGlass(
+        radius: 18,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        refract: false,
+        
+        onTap: onPressed,
+        child: child,
+      );
+    }
+
+    return ElevatedButton(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Theme.of(context).primaryColor,
+      ),
+      onPressed: onPressed,
+      child: child,
+    );
+  }
+
   Future<void> createClass() async {
     final controller = TextEditingController();
 
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).cardColor,
+      barrierColor: ThemeService.appStyleNotifier.value == AppStyle.liquidGlass
+          ? Colors.black.withValues(alpha: 0.02)
+          : null,
+      builder: (ctx) => AppStyleDialog(
+        builder: (ctx, liquidGlass) => AlertDialog(
+        backgroundColor: liquidGlass
+            ? Theme.of(context).cardColor.withValues(alpha: 0.02)
+            : Theme.of(context).cardColor,
         title: const Text('Create Class'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Subject name',
-            labelStyle: TextStyle(color: Color(0xEE848484)),
-          ),
-        ),
+        content: liquidGlass
+            ? LiquidGlassField(
+                controller: controller,
+                hint: 'Subject name',
+                autofocus: true,
+              )
+            : TextField(
+                controller: controller,
+                decoration: const InputDecoration(
+                  labelText: 'Subject name',
+                  labelStyle: TextStyle(color: Color(0xEE848484)),
+                ),
+              ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -190,11 +227,15 @@ class _CommonDashboardState extends State<CommonDashboard>
               ),
             ),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).primaryColor,
+          _dialogButton(
+            child: Text(
+              'Create',
+              style: TextStyle(
+                color: ThemeService.appStyleNotifier.value == AppStyle.liquidGlass
+                    ? Theme.of(context).primaryColor
+                    : Colors.white,
+              ),
             ),
-            child: const Text('Create', style: TextStyle(color: Colors.white)),
             onPressed: () async {
               final user = supabase.auth.currentUser!;
               final subjectName = controller.text.trim();
@@ -249,6 +290,7 @@ class _CommonDashboardState extends State<CommonDashboard>
             },
           ),
         ],
+        ),
       ),
     );
   }
@@ -259,16 +301,29 @@ class _CommonDashboardState extends State<CommonDashboard>
 
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).cardColor,
+      barrierColor: ThemeService.appStyleNotifier.value == AppStyle.liquidGlass
+          ? Colors.black.withValues(alpha: 0.02)
+          : null,
+      builder: (ctx) => AppStyleDialog(
+        builder: (ctx, liquidGlass) => AlertDialog(
+        backgroundColor: liquidGlass
+            ? Theme.of(context).cardColor.withValues(alpha: 0.02)
+            : Theme.of(context).cardColor,
         title: const Text('Join Class'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Class code',
-            labelStyle: TextStyle(color: Color(0xEE848484)),
-          ),
-        ),
+        content: liquidGlass
+            ? LiquidGlassField(
+                controller: controller,
+                hint: 'Class code',
+                textCapitalization: TextCapitalization.characters,
+                autofocus: true,
+              )
+            : TextField(
+                controller: controller,
+                decoration: const InputDecoration(
+                  labelText: 'Class code',
+                  labelStyle: TextStyle(color: Color(0xEE848484)),
+                ),
+              ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -279,11 +334,15 @@ class _CommonDashboardState extends State<CommonDashboard>
               ),
             ),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).primaryColor,
+          _dialogButton(
+            child: Text(
+              'Join',
+              style: TextStyle(
+                color: ThemeService.appStyleNotifier.value == AppStyle.liquidGlass
+                    ? Theme.of(context).primaryColor
+                    : Colors.white,
+              ),
             ),
-            child: const Text('Join', style: TextStyle(color: Colors.white)),
             onPressed: () async {
               final user = supabase.auth.currentUser!;
               final code = controller.text.trim().toUpperCase();
@@ -361,6 +420,7 @@ class _CommonDashboardState extends State<CommonDashboard>
             },
           ),
         ],
+        ),
       ),
     );
   }

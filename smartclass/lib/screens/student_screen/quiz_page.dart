@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class QuizPage extends StatefulWidget {
@@ -300,6 +302,8 @@ class _QuizPageState extends State<QuizPage> {
     final options = List<String>.from(q['options']);
     final timeProgress =
         seconds.clamp(0, _totalQuizSeconds) / _totalQuizSeconds;
+    final liquidGlass =
+        ThemeService.appStyleNotifier.value == AppStyle.liquidGlass;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -324,49 +328,55 @@ class _QuizPageState extends State<QuizPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 70),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: timeProgress.clamp(0, 1),
-                            minHeight: 6,
-                            backgroundColor: Colors.blue.shade100.withAlpha(
-                              220,
-                            ),
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Theme.of(context).primaryColor,
-                            ),
+                  (liquidGlass
+                      ? LiquidGlass(
+                    radius: 18,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    refract: false,
+                    interactive: false,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _QuizProgressBar(
+                            value: timeProgress,
+                            liquidGlass: liquidGlass,
                           ),
                         ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).scaffoldBackgroundColor,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Text(
-                            _formatMMSS(seconds),
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: Theme.of(
-                                context,
-                              ).textTheme.bodyMedium?.color,
-                            ),
+                        const SizedBox(width: 12),
+                        Text(
+                          _formatMMSS(seconds),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).textTheme.bodyMedium?.color,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                        )
+                      : Row(
+                          children: [
+                            Expanded(
+                              child: _QuizProgressBar(
+                                value: timeProgress,
+                                liquidGlass: false,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              _formatMMSS(seconds),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.color,
+                              ),
+                            ),
+                          ],
+                        )),
                   const SizedBox(height: 16),
                   Text(
                     q['question'].toString(),
@@ -391,6 +401,7 @@ class _QuizPageState extends State<QuizPage> {
                   return _OptionCard(
                     label: options[i],
                     selected: selected == i,
+                    liquidGlass: liquidGlass,
                     onTap: () => setState(() => selected = i),
                   );
                 },
@@ -406,16 +417,9 @@ class _QuizPageState extends State<QuizPage> {
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                 child: Column(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: (currentIndex + 1) / questions.length,
-                        minHeight: 6,
-                        backgroundColor: Colors.blue.shade100.withAlpha(220),
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          Theme.of(context).primaryColor,
-                        ),
-                      ),
+                    _QuizProgressBar(
+                      value: (currentIndex + 1) / questions.length,
+                      liquidGlass: liquidGlass,
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -430,48 +434,19 @@ class _QuizPageState extends State<QuizPage> {
                           ),
                         ),
                         const Spacer(),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            elevation: 0,
-                            backgroundColor: currentIndex == 0
-                                ? Colors.grey.shade200
-                                : Colors.white,
-                            foregroundColor: currentIndex == 0
-                                ? Colors.grey
-                                : Colors.black87,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(color: Colors.grey),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                          ),
+                        _QuizActionButton(
+                          label: 'Previous',
                           onPressed: currentIndex == 0 ? null : _onPrevious,
-                          child: const Text('Previous'),
+                          liquidGlass: liquidGlass,
                         ),
                         const SizedBox(width: 10),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            elevation: 0,
-                            backgroundColor: Theme.of(context).primaryColor,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 12,
-                            ),
-                          ),
+                        _QuizActionButton(
+                          label: currentIndex == questions.length - 1
+                              ? 'Submit'
+                              : 'Next',
                           onPressed: selected != -1 ? _onNext : null,
-                          child: Text(
-                            currentIndex == questions.length - 1
-                                ? 'Submit'
-                                : 'Next',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
+                          liquidGlass: liquidGlass,
+                          primary: true,
                         ),
                       ],
                     ),
@@ -490,20 +465,26 @@ class _QuizPageState extends State<QuizPage> {
 class _OptionCard extends StatelessWidget {
   final String label;
   final bool selected;
+  final bool liquidGlass;
   final VoidCallback onTap;
 
   const _OptionCard({
     required this.label,
     required this.selected,
+    required this.liquidGlass,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? Theme.of(context).splashColor.withAlpha((0.25 * 255).toInt())
-          : Theme.of(context).cardColor,
+    final card = Material(
+      color: liquidGlass
+          ? (selected
+                ? Theme.of(context).primaryColor.withValues(alpha: 0.12)
+                : Colors.transparent)
+          : (selected
+                ? Theme.of(context).splashColor.withAlpha((0.25 * 255).toInt())
+                : Theme.of(context).cardColor),
       elevation: 2,
       shadowColor: Colors.black.withAlpha((0.06 * 255).toInt()),
       shape: RoundedRectangleBorder(
@@ -543,6 +524,123 @@ class _OptionCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+
+    if (!liquidGlass) return card;
+
+    return LiquidGlass(
+      radius: 14,
+      padding: EdgeInsets.zero,
+      refract: false,
+      tint: selected
+          ? Theme.of(context).primaryColor.withValues(alpha: 0.12)
+          : null,
+      child: card,
+    );
+  }
+}
+
+class _QuizProgressBar extends StatelessWidget {
+  final double value;
+  final bool liquidGlass;
+
+  const _QuizProgressBar({required this.value, required this.liquidGlass});
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = value.clamp(0.0, 1.0).toDouble();
+    final bar = SizedBox(
+      height: 12,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(100),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(
+              color: Theme.of(context).primaryColor.withValues(alpha: 0.14),
+            ),
+            FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: progress,
+              child: ColoredBox(color: Theme.of(context).primaryColor),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // Same glass progress treatment used by the upload dialog.
+    return liquidGlass
+        ? LiquidGlass(
+            radius: 20,
+            padding: EdgeInsets.zero,
+            refract: false,
+            interactive: false,
+            child: bar,
+          )
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 6,
+              backgroundColor: Colors.blue.shade100.withAlpha(220),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                Theme.of(context).primaryColor,
+              ),
+            ),
+          );
+  }
+}
+
+class _QuizActionButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final bool liquidGlass;
+  final bool primary;
+
+  const _QuizActionButton({
+    required this.label,
+    required this.onPressed,
+    required this.liquidGlass,
+    this.primary = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!liquidGlass) {
+      return ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          backgroundColor: primary
+              ? Theme.of(context).primaryColor
+              : (onPressed == null ? Colors.grey.shade200 : Colors.white),
+          foregroundColor: primary
+              ? Colors.white
+              : (onPressed == null ? Colors.grey : Colors.black87),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: primary ? BorderSide.none : const BorderSide(color: Colors.grey),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
+        onPressed: onPressed,
+        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      );
+    }
+
+    final color = onPressed == null
+        ? Colors.grey
+        : (primary ? Theme.of(context).primaryColor : Theme.of(context).textTheme.bodyMedium?.color);
+    return LiquidGlass(
+      radius: 14,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      refract: false,
+      interactive: onPressed != null,
+      onTap: onPressed,
+      child: Text(
+        label,
+        style: TextStyle(color: color, fontWeight: FontWeight.w700),
       ),
     );
   }

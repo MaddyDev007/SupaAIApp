@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:smartclass/screens/common_screen/error_page.dart';
 import 'package:smartclass/widgets/liquid_dropdown.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
 import 'package:smartclass/screens/theme/theme_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'quiz_page.dart';
@@ -165,67 +166,82 @@ class _QuizListPageState extends State<QuizListPage>
       end: Offset.zero,
     ).chain(CurveTween(curve: Curves.easeOut));
 
+    final onTap = attempted
+        ? null
+        : () {
+            pushWithAnimation(
+              context,
+              QuizPage(quizId: quiz['id'], classId: widget.classId),
+            ).then((_) {
+              setState(() {
+                _quizzesFuture = _fetchQuizzes().then((list) {
+                  if (mounted) _listController.forward(from: 0);
+                  return list;
+                });
+              });
+            });
+          };
+
+    final tile = ListTile(
+      splashColor: Theme.of(context).primaryColor.withOpacity(0.1),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      title: Text(
+        subject,
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: attempted
+              ? Theme.of(context).textTheme.bodySmall?.color
+              : Theme.of(context).textTheme.bodyMedium?.color,
+        ),
+      ),
+      subtitle: Text(
+        "Created: ${_formatDate(quiz['created_at'])}"
+        "${attempted && score != null ? "\nScore: $score" : ""}",
+        style: const TextStyle(color: Colors.grey),
+      ),
+      trailing: attempted
+          ? const Icon(Icons.check_circle, color: Colors.green)
+          : Icon(Icons.arrow_forward_ios, color: Theme.of(context).primaryColor),
+      onTap: onTap,
+    );
+
     return FadeTransition(
       opacity: _listAnimation,
       child: SlideTransition(
         position: _listAnimation.drive(slideTween),
-        child: Card(
-          
-          clipBehavior: Clip.antiAlias,
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: attempted ? Colors.green : Colors.blue,
-              width: 1.5,
-            ),
-          ),
-          color: attempted
-              ? Theme.of(context).disabledColor
-              : Theme.of(context).cardColor,
-          child: ListTile(
-            splashColor: Theme.of(context).primaryColor.withOpacity(0.1),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            title: Text(
-              subject,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: attempted
-                    ? Theme.of(context).textTheme.bodySmall?.color
-                    : Theme.of(context).textTheme.bodyMedium?.color,
+        child: ValueListenableBuilder<AppStyle>(
+          valueListenable: ThemeService.appStyleNotifier,
+          builder: (context, style, _) {
+            if (style == AppStyle.liquidGlass) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: LiquidGlassTile(
+                  title: tile.title!,
+                  subtitle: tile.subtitle,
+                  trailing: tile.trailing,
+                  leading: tile.leading,
+                  onTap: onTap,
+                ),
+              );
+            }
+
+            return Card(
+              clipBehavior: Clip.antiAlias,
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: attempted ? Colors.green : Colors.blue,
+                  width: 1.5,
+                ),
               ),
-            ),
-            subtitle: Text(
-              "Created: ${_formatDate(quiz['created_at'])}"
-              "${attempted && score != null ? "\nScore: $score" : ""}",
-              style: const TextStyle(color: Colors.grey),
-            ),
-            trailing: attempted
-                ? const Icon(Icons.check_circle, color: Colors.green)
-                : Icon(Icons.arrow_forward_ios,
-                    color: Theme.of(context).primaryColor),
-            onTap: attempted
-                ? null
-                : () {
-                    pushWithAnimation(
-                      context,
-                      QuizPage(
-                        quizId: quiz['id'],   // ✅ only quizId needed
-                        classId: widget.classId,
-                      ),
-                    ).then((_) {
-                      setState(() {
-                        _quizzesFuture = _fetchQuizzes().then((list) {
-                          if (mounted) _listController.forward(from: 0);
-                          return list;
-                        });
-                      });
-                    });
-                  },
-            style: null,
-          ),
+              color: attempted
+                  ? Theme.of(context).disabledColor
+                  : Theme.of(context).cardColor,
+              child: tile,
+            );
+          },
         ),
       ),
     );

@@ -66,6 +66,9 @@ import 'package:smartclass/secrets.dart';
 import 'package:smartclass/widgets/value_listenable_builder2.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:smartclass/services/supabase_upload_service.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
+import 'package:smartclass/widgets/liquid_glass.dart';
+import 'package:smartclass/widgets/liquid_glass_field.dart';
 
 class UploadMaterialPage extends StatefulWidget {
   final String classId;
@@ -103,6 +106,52 @@ class _UploadMaterialPageState extends State<UploadMaterialPage> {
   // ✅ NEW
   String? className;
   bool loadingClass = true;
+
+  Widget _styleActionButton({
+    required IconData icon,
+    required Widget label,
+    required VoidCallback? onPressed,
+    required Color color,
+  }) {
+    final liquid = ThemeService.appStyleNotifier.value == AppStyle.liquidGlass;
+    final content = SizedBox(
+      width: double.infinity,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: liquid ? Theme.of(context).primaryColor : Colors.white),
+          const SizedBox(width: 8),
+          DefaultTextStyle.merge(
+            style: TextStyle(
+              color: liquid ? Theme.of(context).primaryColor : Colors.white,
+            ),
+            child: label,
+          ),
+        ],
+      ),
+    );
+
+    if (liquid) {
+      return LiquidGlass(
+        radius: 16,
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
+        onTap: onPressed,
+        
+        child: content,
+      );
+    }
+
+    return ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      child: content,
+    );
+  }
 
   @override
   void initState() {
@@ -189,80 +238,165 @@ class _UploadMaterialPageState extends State<UploadMaterialPage> {
   }
 
   // ---------------- UPLOAD PROGRESS DIALOG ----------------
+  Widget _uploadProgressBar(double progress, bool liquidGlass) {
+    if (!liquidGlass) {
+      return LinearProgressIndicator(
+        color: Theme.of(context).primaryColor,
+        value: progress == 0 ? null : progress,
+      );
+    }
+
+    return LiquidGlass(
+      radius: 20,
+      padding: EdgeInsets.zero,
+      refract: false,
+      interactive: false,
+      child: SizedBox(
+        height: 12,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(100),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // ColoredBox(
+              //   color: Theme.of(context).primaryColor.withValues(alpha: 0.42),
+                
+              // ),
+              FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: progress.clamp(0.0, 1.0),
+                child: ColoredBox(color: Theme.of(context).primaryColor),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _showUploadingDialog() async {
     _uploadDialogOpen = true;
 
     await showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => WillPopScope(
-        onWillPop: () async => false,
-        child: AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: const Text('Uploading material...'),
-          content: ValueListenableBuilder<double>(
-            valueListenable: _uploadProgress,
-            builder: (_, p, __) {
-              final v = (p.clamp(0, 100)) / 100;
-              return Column(
+      barrierColor: ThemeService.appStyleNotifier.value == AppStyle.liquidGlass
+          ? Colors.black.withValues(alpha: 0.32)
+          : null,
+      builder: (dialogContext) => ValueListenableBuilder<AppStyle>(
+        valueListenable: ThemeService.appStyleNotifier,
+        builder: (context, style, _) {
+          final liquidGlass = style == AppStyle.liquidGlass;
+          final content = SizedBox(
+            width: 320,
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  LinearProgressIndicator(
-                    color: Theme.of(context).primaryColor,
-                    value: p == 0 ? null : v,
+                  const Text(
+                    'Uploading material...',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-                    children: [
-                      Text('${p.toStringAsFixed(0)}%'),
-
-                      ValueListenableBuilder2<int, int>(
-                        first: _uploadedBytes,
-                        second: _totalBytes,
-                        builder: (_, sent, total, __) {
-                          final sentMB = sent / (1024 * 1024);
-                          final totalMB = total / (1024 * 1024);
-
-                          return Text(
-                            total > 0
-                                ? '${sentMB.toStringAsFixed(2)} MB / ${totalMB.toStringAsFixed(2)} MB'
-                                : 'Preparing upload...',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 13),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: () {
-                      _uploadService?.cancelUpload(); // 🔥 REAL CANCEL
-                      if (_uploadDialogOpen) {
-                        Navigator.of(context, rootNavigator: true).pop();
-                        _uploadDialogOpen = false;
-                      }
+                  const SizedBox(height: 20),
+                  ValueListenableBuilder<double>(
+                    valueListenable: _uploadProgress,
+                    builder: (context, p, _) {
+                      final v = (p.clamp(0, 100)) / 100;
+                      return Column(
+                        children: [
+                          _uploadProgressBar(v, liquidGlass),
+                          const SizedBox(height: 12),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('${p.toStringAsFixed(0)}%'),
+                              ValueListenableBuilder2<int, int>(
+                                first: _uploadedBytes,
+                                second: _totalBytes,
+                                builder: (_, sent, total, __) {
+                                  final sentMB = sent / (1024 * 1024);
+                                  final totalMB = total / (1024 * 1024);
+                                  return Text(
+                                    total > 0
+                                        ? '${sentMB.toStringAsFixed(2)} MB / ${totalMB.toStringAsFixed(2)} MB'
+                                        : 'Preparing upload...',
+                                    style: const TextStyle(fontSize: 13),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
                     },
-
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(color: Colors.white),
-                    ),
                   ),
+                  const SizedBox(height: 20),
+                  liquidGlass
+                      ? LiquidGlass(
+                        refract: false,
+                          radius: 16,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          onTap: () {
+                            _uploadService?.cancelUpload();
+                            if (_uploadDialogOpen) {
+                              Navigator.of(dialogContext, rootNavigator: true).pop();
+                              _uploadDialogOpen = false;
+                            }
+                          },
+                          child: const SizedBox(
+                            width: double.infinity,
+                            child: Text(
+                              'Cancel',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.red),
+                            ),
+                          ),
+                        )
+                      : ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () {
+                            _uploadService?.cancelUpload();
+                            if (_uploadDialogOpen) {
+                              Navigator.of(dialogContext, rootNavigator: true).pop();
+                              _uploadDialogOpen = false;
+                            }
+                          },
+                          child: const Text('Cancel'),
+                        ),
                 ],
-              );
-            },
-          ),
-        ),
+              ),
+            ),
+          );
+
+          return AppStyleDialog(
+            builder: (context, _) => WillPopScope(
+              onWillPop: () async => false,
+              child: Dialog(
+                backgroundColor: liquidGlass
+                    ? Colors.transparent
+                    : Theme.of(context).cardColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: liquidGlass
+                    ? LiquidGlass(
+                        radius: 20,
+                        padding: EdgeInsets.zero,
+                         tint: Theme.of(context).cardColor.withValues(alpha: 1),
+                        refract: false,
+                        interactive: false,
+                        child: content,
+                      )
+                    : content,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -618,6 +752,8 @@ class _UploadMaterialPageState extends State<UploadMaterialPage> {
   @override
   Widget build(BuildContext context) {
     final blue = Theme.of(context).primaryColor;
+    final liquidStyle =
+        ThemeService.appStyleNotifier.value == AppStyle.liquidGlass;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -634,36 +770,31 @@ class _UploadMaterialPageState extends State<UploadMaterialPage> {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-        child: Card(
-          elevation: 6,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          color: Theme.of(context).cardColor,
+        child: AppStylePanel(
+          radius: 16,
+          normalColor: Theme.of(context).cardColor,
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  controller: subjectCtrl,
-                  decoration: const InputDecoration(labelText: 'Subject'),
-                ),
+                liquidStyle
+                    ? LiquidGlassField(
+                        controller: subjectCtrl,
+                        hint: 'Title',
+                      )
+                    : TextField(
+                        controller: subjectCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Title',
+                        ),
+                      ),
                 const SizedBox(height: 20),
-                ElevatedButton.icon(
+                _styleActionButton(
+                  icon: Icons.attach_file,
+                  label: const Text('Pick PDF'),
                   onPressed: pickPDF,
-                  icon: const Icon(Icons.attach_file, color: Colors.white),
-                  label: const Text(
-                    'Pick PDF',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).primaryColor,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
+                  color: Theme.of(context).primaryColor,
                 ),
                 const SizedBox(height: 10),
                 Center(
@@ -673,7 +804,7 @@ class _UploadMaterialPageState extends State<UploadMaterialPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                ElevatedButton.icon(
+                AppStyleActionButton(
                   onPressed: uploading || uploaded ? null : uploadMaterialOnly,
                   icon: uploading
                       ? const SizedBox(
@@ -702,9 +833,9 @@ class _UploadMaterialPageState extends State<UploadMaterialPage> {
                     backgroundColor: WidgetStateProperty.resolveWith((states) {
                       // Force green even when disabled
                       if (states.contains(WidgetState.disabled)) {
-                        return uploaded ? Colors.green : blue;
+                        return uploaded ? Colors.green : Theme.of(context).primaryColor;
                       }
-                      return uploaded ? Colors.green : blue;
+                      return uploaded ? Colors.green : Theme.of(context).primaryColor;
                     }),
                     foregroundColor: WidgetStateProperty.resolveWith((states) {
                       return Colors.white; // keep text/icon white when disabled
@@ -721,7 +852,7 @@ class _UploadMaterialPageState extends State<UploadMaterialPage> {
                 ),
 
                 const SizedBox(height: 16),
-                ElevatedButton.icon(
+                AppStyleActionButton(
                   onPressed: generatingQuiz || quizGenerated
                       ? null
                       : generateQuiz,
@@ -749,9 +880,9 @@ class _UploadMaterialPageState extends State<UploadMaterialPage> {
                   style: ButtonStyle(
                     backgroundColor: WidgetStateProperty.resolveWith((states) {
                       if (states.contains(WidgetState.disabled)) {
-                        return quizGenerated ? Colors.green : blue;
+                        return quizGenerated ? Colors.green : Theme.of(context).primaryColor;
                       }
-                      return quizGenerated ? Colors.green : blue;
+                      return quizGenerated ? Colors.green : Theme.of(context).primaryColor;
                     }),
                     foregroundColor: WidgetStateProperty.all(Colors.white),
                     padding: WidgetStateProperty.all(
@@ -766,7 +897,7 @@ class _UploadMaterialPageState extends State<UploadMaterialPage> {
                 ),
 
                 const SizedBox(height: 16),
-                ElevatedButton.icon(
+                AppStyleActionButton(
                   onPressed: generatingExam || examGenerated
                       ? null
                       : generateExam,
@@ -797,10 +928,10 @@ class _UploadMaterialPageState extends State<UploadMaterialPage> {
                     backgroundColor: WidgetStateProperty.resolveWith((states) {
                       if (states.contains(WidgetState.disabled)) {
                         // when button is disabled
-                        return examGenerated ? Colors.green : blue;
+                        return examGenerated ? Colors.green : Theme.of(context).primaryColor;
                       }
                       // when button is enabled
-                      return examGenerated ? Colors.green : blue;
+                      return examGenerated ? Colors.green : Theme.of(context).primaryColor;
                     }),
                     foregroundColor: WidgetStateProperty.all(Colors.white),
                     padding: WidgetStateProperty.all(

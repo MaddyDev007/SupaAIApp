@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:smartclass/screens/theme/theme_service.dart';
 
 /// Clear glass with a glossy edge and liquid touch feedback.
 class LiquidGlass extends StatefulWidget {
@@ -15,6 +16,7 @@ class LiquidGlass extends StatefulWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
     this.tint, // optional colour inside the glass
     this.refract = true, // turn off in long lists for speed
+    this.interactive = true,
   });
 
   final Widget child;
@@ -23,9 +25,133 @@ class LiquidGlass extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final Color? tint;
   final bool refract;
+  final bool interactive;
 
   @override
   State<LiquidGlass> createState() => _LiquidGlassState();
+}
+
+/// Dialog shell that follows the selected app interface style.
+class AppStyleDialog extends StatelessWidget {
+  const AppStyleDialog({super.key, required this.builder});
+
+  final Widget Function(BuildContext context, bool liquidGlass) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppStyle>(
+      valueListenable: ThemeService.appStyleNotifier,
+      builder: (context, style, _) {
+        final liquid = style == AppStyle.liquidGlass;
+        final content = builder(context, liquid);
+        if (!liquid) return content;
+
+        final theme = Theme.of(context);
+        final dark = theme.brightness == Brightness.dark;
+        final field = OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        );
+
+        return Stack(
+          children: [
+            // Soft blur on the page behind.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+            Theme(
+              data: theme.copyWith(
+                dialogTheme: DialogThemeData(
+                  backgroundColor: theme.cardColor.withValues(alpha: 0.72),
+                  surfaceTintColor: Colors.transparent,
+                  shadowColor: Colors.black38,
+                  elevation: 8,
+                  shape: _GlassTileShape(dark),
+                ),
+                inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+                  filled: true,
+                  fillColor: (dark ? Colors.white : Colors.black)
+                      .withValues(alpha: 0.07),
+                  border: field,
+                  enabledBorder: field,
+                  focusedBorder: field,
+                ),
+              ),
+              child: content,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+// The glossy edge of LiquidGlassTile, drawn as the dialog's shape.
+class _GlassTileShape extends ShapeBorder {
+  const _GlassTileShape(this.dark);
+
+  final bool dark;
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+
+  @override
+  ShapeBorder scale(double t) => this;
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => Path()
+    ..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(28)));
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      getOuterPath(rect);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    final path = getOuterPath(rect);
+    final k = dark ? 0.45 : 1.0;
+    Color white(double a) => Colors.white.withValues(alpha: a * k);
+
+    canvas.save();
+    canvas.clipPath(path);
+
+    // Soft glow just inside the edge.
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9
+        ..color = white(0.30)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
+
+    // Bright bottom and top lips.
+    for (final (shift, alpha) in const [(-2.4, 0.95), (1.4, 0.70)]) {
+      canvas.drawPath(
+        Path.combine(
+          PathOperation.difference,
+          path,
+          path.shift(Offset(0, shift)),
+        ),
+        Paint()..color = white(alpha),
+      );
+    }
+    canvas.restore();
+
+    // Thin outline so the edge shows on a pale page.
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = dark ? white(0.45) : const Color(0x26000000),
+    );
+  }
 }
 
 class _LiquidGlassState extends State<LiquidGlass>
@@ -79,13 +205,13 @@ class _LiquidGlassState extends State<LiquidGlass>
     final dpr = MediaQuery.devicePixelRatioOf(context);
 
     final glass = Listener(
-      onPointerDown: (e) {
+      onPointerDown: widget.interactive ? (e) {
         _start = _touch = e.localPosition;
         _spring(1);
-      },
-      onPointerMove: (e) => _touch = e.localPosition,
-      onPointerUp: (_) => _spring(0),
-      onPointerCancel: (_) => _spring(0),
+      } : null,
+      onPointerMove: widget.interactive ? (e) => _touch = e.localPosition : null,
+      onPointerUp: widget.interactive ? (_) => _spring(0) : null,
+      onPointerCancel: widget.interactive ? (_) => _spring(0) : null,
       child: AnimatedBuilder(
         animation: _press,
         builder: (context, child) {
@@ -189,6 +315,107 @@ class LiquidGlassButton extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class AppStyleActionButton extends StatelessWidget {
+  const AppStyleActionButton({
+    super.key,
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+    this.style,
+  });
+
+  final VoidCallback? onPressed;
+  final Widget icon;
+  final Widget label;
+  final ButtonStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppStyle>(
+      valueListenable: ThemeService.appStyleNotifier,
+      builder: (context, appStyle, _) {
+        if (appStyle != AppStyle.liquidGlass) {
+          return ElevatedButton.icon(
+            onPressed: onPressed,
+            icon: icon,
+            label: label,
+            style: style,
+          );
+        }
+
+        final labelText = label is Text ? (label as Text).data ?? '' : '';
+        final completed = labelText.contains('Uploaded') ||
+            labelText.contains('Generated');
+        final primary = Theme.of(context).primaryColor;
+        final contentColor = completed ? Colors.green : primary;
+
+        return LiquidGlass(
+          radius: 16,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          refract: false,
+          // No solid blue fill: keep the surface transparent and let the
+          // liquid rim/gloss provide the button treatment.
+          tint: null,
+          onTap: onPressed,
+          child: ColorFiltered(
+            colorFilter: ColorFilter.mode(contentColor, BlendMode.srcIn),
+            child: SizedBox(
+              width: double.infinity,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  icon,
+                  const SizedBox(width: 8),
+                  label,
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class AppStylePanel extends StatelessWidget {
+  const AppStylePanel({
+    super.key,
+    required this.child,
+    required this.normalColor,
+    this.radius = 16,
+  });
+
+  final Widget child;
+  final Color normalColor;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppStyle>(
+      valueListenable: ThemeService.appStyleNotifier,
+      builder: (context, style, _) {
+        if (style == AppStyle.liquidGlass) {
+          return LiquidGlass(
+            radius: radius,
+            padding: EdgeInsets.zero,
+            refract: false,
+            interactive: false,
+            child: child,
+          );
+        }
+        return Card(
+          elevation: 6,
+          color: normalColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radius),
+          ),
+          child: child,
+        );
+      },
     );
   }
 }
