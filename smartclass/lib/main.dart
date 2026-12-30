@@ -14,6 +14,7 @@ import 'screens/teacher_screen/teacher_dashboard.dart';
 import 'screens/student_screen/student_dashboard.dart';
 import 'screens/teacher_screen/upload_material_page.dart';
 import 'screens/student_screen/quiz_page.dart';
+import 'screens/student_screen/quiz_review_page.dart';
 import 'screens/teacher_screen/result_page.dart';
 import 'screens/common_screen/chatbot_page.dart';
 import 'screens/common_screen/common_dashboard.dart';
@@ -124,6 +125,16 @@ class MyApp extends StatelessWidget {
                   builder: (_) => QuizPage(
                     quizId: args['quizId'],
                     classId: args['classId'],
+                  ),
+                );
+
+              case '/quiz-review':
+                final args = settings.arguments as Map<String, dynamic>;
+                return MaterialPageRoute(
+                  builder: (_) => QuizReviewPage(
+                    quizId: args['quizId'],
+                    classId: args['classId'],
+                    resultId: args['resultId'],
                   ),
                 );
 

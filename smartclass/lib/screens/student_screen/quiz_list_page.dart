@@ -6,6 +6,7 @@ import 'package:smartclass/widgets/liquid_glass.dart';
 import 'package:smartclass/screens/theme/theme_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'quiz_page.dart';
+import 'quiz_review_page.dart';
 
 class QuizListPage extends StatefulWidget {
   final String classId; // ✅ NEW
@@ -104,7 +105,7 @@ class _QuizListPageState extends State<QuizListPage>
       // attempts by this student
       final attempts = await supabase
           .from('results')
-          .select('quiz_id, score, created_at')
+          .select('id, quiz_id, score, created_at')
           .eq('student_id', user.id)
           .order('created_at', ascending: false)
           .timeout(
@@ -125,6 +126,7 @@ class _QuizListPageState extends State<QuizListPage>
         final attempt = latestAttemptByQuiz[quiz['id']];
         quiz['attempted'] = attempt != null;
         quiz['score'] = attempt?['score'];
+        quiz['result_id'] = attempt?['id'];
       }
 
       return quizList;
@@ -166,21 +168,30 @@ class _QuizListPageState extends State<QuizListPage>
       end: Offset.zero,
     ).chain(CurveTween(curve: Curves.easeOut));
 
-    final onTap = attempted
-        ? null
-        : () {
-            pushWithAnimation(
-              context,
-              QuizPage(quizId: quiz['id'], classId: widget.classId),
-            ).then((_) {
-              setState(() {
-                _quizzesFuture = _fetchQuizzes().then((list) {
-                  if (mounted) _listController.forward(from: 0);
-                  return list;
-                });
-              });
-            });
-          };
+    final onTap = () {
+      if (attempted) {
+        pushWithAnimation(
+          context,
+          QuizReviewPage(
+            quizId: quiz['id'],
+            classId: widget.classId,
+            resultId: quiz['result_id'],
+          ),
+        );
+        return;
+      }
+      pushWithAnimation(
+        context,
+        QuizPage(quizId: quiz['id'], classId: widget.classId),
+      ).then((_) {
+        setState(() {
+          _quizzesFuture = _fetchQuizzes().then((list) {
+            if (mounted) _listController.forward(from: 0);
+            return list;
+          });
+        });
+      });
+    };
 
     final tile = ListTile(
       splashColor: Theme.of(context).primaryColor.withOpacity(0.1),

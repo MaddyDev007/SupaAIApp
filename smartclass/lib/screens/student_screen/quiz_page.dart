@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:smartclass/screens/theme/theme_service.dart';
 import 'package:smartclass/widgets/liquid_glass.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'quiz_review_page.dart';
 
 class QuizPage extends StatefulWidget {
   final dynamic quizId;
@@ -219,6 +220,7 @@ class _QuizPageState extends State<QuizPage> {
 
     var score = 0;
     var totalQuestions = questions.length;
+    dynamic resultId;
 
     try {
       final savedResult = await supabase
@@ -229,9 +231,10 @@ class _QuizPageState extends State<QuizPage> {
             'student_id': user.id,
             'answers': userAnswers,
           })
-          .select('score, total_questions')
+          .select('id, score, total_questions')
           .single();
 
+      resultId = savedResult['id'];
       score = (savedResult['score'] as num).toInt();
       totalQuestions = (savedResult['total_questions'] as num).toInt();
     } catch (e) {
@@ -263,6 +266,23 @@ class _QuizPageState extends State<QuizPage> {
         title: const Text('🎉 Quiz Completed'),
         content: Text('Your score: $score/$totalQuestions'),
         actions: [
+          TextButton(
+            onPressed: resultId == null
+                ? null
+                : () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => QuizReviewPage(
+                          quizId: widget.quizId,
+                          classId: widget.classId,
+                          resultId: resultId,
+                        ),
+                      ),
+                    );
+                  },
+            child: const Text('Review Answers'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).primaryColor,
