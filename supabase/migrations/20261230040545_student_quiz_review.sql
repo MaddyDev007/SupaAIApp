@@ -76,8 +76,8 @@ begin
       question_value || jsonb_build_object(
         'selected', case
           when jsonb_typeof(v_answers) = 'array'
-            and (v_answers -> (ordinal_position - 1)) is not null
-          then (v_answers -> (ordinal_position - 1))
+            and (v_answers -> ((ordinal_position - 1)::integer)) is not null
+          then (v_answers -> ((ordinal_position - 1)::integer))
           else 'null'::jsonb
         end
       )
